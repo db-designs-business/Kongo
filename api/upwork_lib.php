@@ -376,7 +376,7 @@ function uw_fetch_new(int $uid, bool $deep = false): array {
     $st = $db->prepare("SELECT msg_id FROM upwork_seen WHERE user_id=? AND msg_id IN ($in)"); $st->execute(array_merge([$uid], $ids));
     $ids = array_values(array_diff($ids, $st->fetchAll(PDO::FETCH_COLUMN)));
   }
-  if (!$ids) { uw_note($uid, $res); return $res; }
+  if (!$ids) { uw_cleanup($uid); uw_note($uid, $res); return $res; }
   $urls = []; foreach (array_slice($ids, 0, 15) as $id) $urls[$id] = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' . $id . '?format=full';
   $seen = $db->prepare('INSERT OR IGNORE INTO upwork_seen(user_id,msg_id,ts) VALUES(?,?,?)');
   $ins = $db->prepare('INSERT OR IGNORE INTO upwork_jobs(user_id,msg_id,job_key,url,title,kind,budget,rate_min,rate_max,snippet,skills,verified,spent,country,rating,received,status,reason,updated,app_url)
