@@ -1873,6 +1873,33 @@
 .sp-hist-item:last-child{ border-bottom:0; }
 .sp-hist-item small{ margin-left:auto; color:var(--ink-soft); }
 .sp-hist-item b{ min-width:30px; text-align:right; color:var(--forest); }
+.sp-az-scores{ display:grid; grid-template-columns:repeat(auto-fit, minmax(88px, 1fr)); gap:8px; margin-top:4px; }
+.sp-az-scores div{ border:1px solid rgba(255,255,255,.07); border-radius:14px; padding:10px 6px; text-align:center; }
+.sp-az-scores b{ display:block; font-size:22px; font-weight:800; }
+.sp-az-scores span{ font-size:11px; color:var(--ink-soft); }
+.sp-az-scores .good b{ color:var(--forest); } .sp-az-scores .mid b{ color:#f5b942; } .sp-az-scores .bad b{ color:#ff6b6b; }
+.sp-ph{ display:inline-block; padding:1px 7px; border-radius:6px; background:rgba(255,255,255,.08); font-weight:700; font-family:ui-monospace, monospace; }
+.sp-az-words{ margin-top:12px; font-size:16px; line-height:1.9; }
+.sp-w{ padding:1px 3px; border-radius:5px; cursor:pointer; }
+.sp-w.bad{ background:rgba(255,107,107,.22); color:#ffb3b3; }
+.sp-w.mid{ background:rgba(245,185,66,.18); color:#ffd98a; }
+.sp-w.om{ text-decoration:line-through; color:var(--ink-soft); }
+.sp-w.ins{ font-style:italic; opacity:.7; }
+.sp-w.pros{ border-bottom:2px dotted #8ab4ff; }
+.sp-az-legend{ font-size:11.5px; color:var(--ink-soft); margin-top:6px; line-height:2; }
+.sp-az-legend .sp-w{ font-size:11.5px; cursor:default; margin-right:4px; }
+.sp-az-detail{ margin-top:8px; font-size:13.5px; }
+.sp-phs{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.sp-phs span{ display:flex; flex-direction:column; align-items:center; min-width:34px; padding:5px 6px; border-radius:9px; background:rgba(255,255,255,.05); font-family:ui-monospace, monospace; font-weight:700; }
+.sp-phs span small{ font-family:var(--font); font-size:10.5px; font-weight:600; opacity:.8; }
+.sp-phs .good{ color:var(--forest); } .sp-phs .mid{ color:#f5b942; } .sp-phs .bad{ color:#ff6b6b; }
+.sp-az-err{ margin-top:12px; font-size:13px; color:#ffb3b3; }
+.sp-azcard{ margin-top:16px; }
+.sp-azcard-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14.5px; }
+.sp-azcard-head span{ font-size:12px; color:var(--ink-soft); white-space:nowrap; }
+.sp-azcard-head span.on{ color:var(--forest); font-weight:700; }
+.sp-steps{ font-size:13.5px; line-height:1.55; padding-left:20px; margin:8px 0 12px; }
+.sp-steps li{ margin-bottom:5px; }
 </style>
 </head>
 <body>
@@ -12087,7 +12114,37 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
       .sort((a, b)=>b.datum.localeCompare(a.datum));
     return sp.sessions;
   }
-  function spOpen(){ renderSprechen(); spLoad().then(renderSprechen); }
+  function spOpen(){
+    renderSprechen(); spLoad().then(renderSprechen);
+    if(!sp.azChecked){ kgApi('speech.php?action=status').then(r=>{ sp.az = r; sp.azChecked = true; renderSprechen(); }).catch(()=>{}); }
+  }
+  // Aufnahme in WAV 16 kHz mono umwandeln (Format für Azure)
+  async function spToWav(blob){
+    const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+    const buf = await new Promise((res, rej)=>blob.arrayBuffer().then(ab=>ac.decodeAudioData(ab, res, rej)).catch(rej));
+    ac.close().catch(()=>{});
+    const len = Math.ceil(buf.duration * 16000);
+    const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000);
+    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    const r = await off.startRendering(); const d = r.getChannelData(0);
+    const out = new DataView(new ArrayBuffer(44 + d.length * 2));
+    const ws = (o, t)=>{ for(let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+    ws(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); ws(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+    out.setUint32(24, 16000, true); out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); ws(36, 'data'); out.setUint32(40, d.length * 2, true);
+    for(let i = 0; i < d.length; i++){ const v = Math.max(-1, Math.min(1, d[i])); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+    let bin = ''; const u8 = new Uint8Array(out.buffer); for(let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  // Azure-Ergebnis zusammenfassen: schwache Wörter, schwache Laute, Pausen- und Betonungsfehler
+  function spAzureSummary(a){
+    const w = a.words || [];
+    const weak = w.filter(x=>x.e === 'Mispronunciation' || (x.e === 'None' && x.s < 70)).sort((x, y)=>x.s - y.s).slice(0, 10).map(x=>x.w + ' (' + x.s + ')');
+    const omit = w.filter(x=>x.e === 'Omission').map(x=>x.w).slice(0, 10);
+    const ph = {}; w.forEach(x=>(x.ph || []).forEach(p=>{ if(!p.p) return; (ph[p.p] = ph[p.p] || []).push(p.s); }));
+    const weakPh = Object.entries(ph).filter(([, v])=>v.length >= 2).map(([k, v])=>[k, Math.round(v.reduce((a, b)=>a + b, 0) / v.length), v.length]).sort((a, b)=>a[1] - b[1]).slice(0, 6).filter(x=>x[1] < 85);
+    const br = {}, it = {}; w.forEach(x=>{ (x.br || []).forEach(e=>br[e] = (br[e] || 0) + 1); (x.in || []).forEach(e=>it[e] = (it[e] || 0) + 1); });
+    return { scores:a.scores, weak, omit, weakPh, breaks:br, intonation:it };
+  }
 
   function renderSprechen(){
     const el = document.getElementById('panelSprechen'); if(!el) return;
@@ -12107,7 +12164,12 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
         </div>
       </div>
       <div id="spResult"></div>
-      ${spHistoryHtml()}`;
+      ${spHistoryHtml()}
+      <div class="card sp-azcard">
+        <div class="sp-azcard-head"><b>🔬 Aussprache-Analyse (Microsoft Azure)</b><span class="${sp.az && sp.az.configured ? 'on' : ''}">${sp.az && sp.az.configured ? 'aktiv · ' + escapeHtml(sp.az.region) : 'aus'}</span></div>
+        <div class="hint" style="margin:6px 0 0;">Bewertet jeden Laut und jedes Wort, dazu Betonung, Satzmelodie und Pausen. Kostet bei Azure ca. 1 $ pro Stunde Aufnahme, also Cent-Beträge.</div>
+        <button type="button" class="aufg-link" id="spAzSetup" style="margin-top:8px;">${sp.az && sp.az.configured ? 'Key ändern oder entfernen' : 'Einrichten'}</button>
+      </div>`;
     el.querySelectorAll('.sp-tabs button').forEach(b=>b.onclick = ()=>{ sp.typ = b.dataset.t; spSave(); renderSprechen(); });
     el.querySelector('#spNext').onclick = ()=>{ delete sp.custom[sp.typ]; sp.idx[sp.typ] = (sp.idx[sp.typ] || 0) + 1; spSave(); renderSprechen(); };
     el.querySelector('#spOwn').onclick = ()=>{
@@ -12125,7 +12187,31 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
       renderSprechen();
     };
     el.querySelector('#spRec').onclick = spStart;
-    el.querySelectorAll('.sp-hist-item').forEach(h=>h.onclick = ()=>{ const s = sp.sessions.find(x=>x.id === h.dataset.id); if(s) spShowResult(s.m, s.feedback, s.scores, null, s.transkript); window.scrollTo({ top:0, behavior:'smooth' }); });
+    el.querySelector('#spAzSetup').onclick = openSpAzureSetup;
+    el.querySelectorAll('.sp-hist-item').forEach(h=>h.onclick = ()=>{ const s = sp.sessions.find(x=>x.id === h.dataset.id); sp.lastAz = null; if(s) spShowResult(s.m, s.feedback, s.scores, null, s.transkript); window.scrollTo({ top:0, behavior:'smooth' }); });
+  }
+  function openSpAzureSetup(){
+    openErnModal(`<div class="modal-title">🔬 Aussprache-Analyse einrichten</div>
+      <div class="modal-sub">Einmalig, dauert ca. 5 Minuten. Der Key wird verschlüsselt auf deinem Server gespeichert.</div>
+      <ol class="sp-steps">
+        <li>Auf <b>portal.azure.com</b> anmelden (kostenloses Microsoft-Konto reicht, Kreditkarte wird zur Prüfung verlangt).</li>
+        <li>Oben suchen: <b>„Speech services“</b> → <b>Erstellen</b>.</li>
+        <li>Region <b>West Europe</b> oder <b>Germany West Central</b>, Tarif <b>Free F0</b> (5 Std./Monat gratis) oder <b>Standard S0</b>.</li>
+        <li>Nach dem Erstellen: <b>Keys and Endpoint</b> öffnen, <b>KEY 1</b> und die <b>Location/Region</b> kopieren.</li>
+      </ol>
+      <input type="password" id="spAzKey" placeholder="KEY 1" autocomplete="off">
+      <input type="text" id="spAzRegion" placeholder="Region, z. B. westeurope" value="${escapeHtml((sp.az && sp.az.region) || '')}" autocomplete="off" style="margin-top:8px;">
+      <div class="nav-row" style="margin-top:12px;">${sp.az && sp.az.configured ? '<button type="button" class="entry-delete" id="spAzDel" style="margin:0;">Entfernen</button>' : '<span></span>'}<button type="button" class="primary" id="spAzSave">Prüfen & speichern</button></div>
+      <div class="save-status" id="spAzSt"></div>`);
+    const c = ernModalCard(), st = c.querySelector('#spAzSt');
+    c.querySelector('#spAzSave').onclick = async ()=>{
+      st.textContent = 'Prüfe bei Azure ...';
+      try{ const r = await kgApi('speech.php?action=save', { key: c.querySelector('#spAzKey').value.trim(), region: c.querySelector('#spAzRegion').value.trim().toLowerCase().replace(/\s+/g, '') });
+        sp.az = r; closeErnModal(); kgUndoToast('Aussprache-Analyse aktiv ✓'); renderSprechen(); }
+      catch(e){ st.textContent = e.message; }
+    };
+    const del = c.querySelector('#spAzDel');
+    if(del) del.onclick = async ()=>{ try{ await kgApi('speech.php?action=save', { key:'', region:'' }); sp.az = { configured:false }; closeErnModal(); renderSprechen(); }catch(e){ st.textContent = e.message; } };
   }
   function spWeakness(){
     const s = (sp.sessions || []).slice(0, 5); if(!s.length) return '';
@@ -12214,7 +12300,19 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(dur < 3){ kgUndoToast('Aufnahme zu kurz.'); return; }
     spShowResult(m, null, null, audioUrl, transcript);
     const r = document.getElementById('spResult'); if(r) r.scrollIntoView({ behavior:'smooth', block:'start' });
-    spFeedback(m, transcript, audioUrl);
+    let az = null;
+    if(sp.az && sp.az.configured && rec.chunks.length){
+      const f = document.getElementById('spFb'); if(f) f.innerHTML = '<div class="loading">Azure prüft deine Aussprache Laut für Laut ...</div>';
+      try{
+        const wav = await spToWav(new Blob(rec.chunks, { type: rec.chunks[0].type || 'audio/webm' }));
+        const ref = (sp.typ === 'lesen' || sp.typ === 'zunge') ? spText() : '';
+        az = await kgApi('speech.php?action=assess', { audio: wav, text: ref });
+        m.azure = spAzureSummary(az);
+        if(!transcript && az.text) m.woerter = spWords(az.text).length;
+      }catch(e){ m.azureFehler = e.message; }
+      spShowResult(m, null, null, audioUrl, transcript, az);
+    }
+    spFeedback(m, transcript, audioUrl, az);
   }
   function spAnalyze(frames, dur, transcript){
     const m = { dauer: Math.round(dur) };
@@ -12266,8 +12364,22 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
   }
   const spDe = v=>String(v).replace('.', ',');
   function spTile(v, label, cls, sub){ return `<div class="sp-tile ${cls || ''}"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
-  function spShowResult(m, feedback, scores, audioUrl, transcript){
+  function spAzureHtml(m, az){
+    const A = m.azure; if(!A && !m.azureFehler) return '';
+    if(!A) return `<div class="sp-az-err">⚠️ Aussprache-Analyse: ${escapeHtml(m.azureFehler)}</div>`;
+    const S = A.scores || {}, cls = v=>v >= 85 ? 'good' : v >= 70 ? 'mid' : 'bad';
+    const names = [['PronScore', 'Aussprache gesamt'], ['AccuracyScore', 'Lautgenauigkeit'], ['FluencyScore', 'Flüssigkeit'], ['ProsodyScore', 'Betonung & Melodie'], ['CompletenessScore', 'Vollständigkeit']].filter(([k])=>S[k] != null);
+    const words = az && az.words ? `<div class="sp-az-words">${az.words.map((x, i)=>`<span class="sp-w ${x.e === 'Omission' ? 'om' : x.e === 'Insertion' ? 'ins' : x.e === 'Mispronunciation' || x.s < 60 ? 'bad' : x.s < 80 ? 'mid' : ''}${(x.br || []).length || (x.in || []).length ? ' pros' : ''}" data-i="${i}">${escapeHtml(x.w)}</span>`).join(' ')}</div>
+      <div class="sp-az-legend"><span class="sp-w bad">unklar</span><span class="sp-w mid">geht so</span><span class="sp-w om">ausgelassen</span><span class="sp-w pros">Pause/Betonung</span> · Wort antippen für die einzelnen Laute</div><div class="sp-az-detail" id="spAzDetail"></div>` : '';
+    return `<div class="sp-az"><div class="sp-label" style="margin-top:16px;">Aussprache (Azure)</div>
+      <div class="sp-az-scores">${names.map(([k, n])=>`<div class="${cls(S[k])}"><b>${Math.round(S[k])}</b><span>${n}</span></div>`).join('')}</div>
+      ${A.weakPh && A.weakPh.length ? `<div class="sp-unklar"><b>Schwächste Laute:</b> ${A.weakPh.map(x=>`<span class="sp-ph">${escapeHtml(x[0])}</span> ${x[1]}`).join(' · ')}</div>` : ''}
+      ${words}</div>`;
+  }
+  function spShowResult(m, feedback, scores, audioUrl, transcript, az){
     const el = document.getElementById('spResult'); if(!el) return;
+    if(az) sp.lastAz = az; else if(az === undefined && feedback == null) sp.lastAz = null;
+    az = az || sp.lastAz;
     const tRange = sp.typ === 'lesen' || sp.typ === 'zunge' ? [120, 160] : [110, 150];
     const wCls = !m.wpm ? '' : m.wpm < tRange[0] - 15 || m.wpm > tRange[1] + 15 ? 'bad' : m.wpm < tRange[0] || m.wpm > tRange[1] ? 'mid' : 'good';
     const pCls = m.pitchRange == null ? '' : m.pitchRange < 4 ? 'bad' : m.pitchRange < 6 ? 'mid' : 'good';
@@ -12278,21 +12390,28 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
       ${sc ? `<div class="sp-scores">${['Tempo', 'Deutlichkeit', 'Betonung', 'Flüssigkeit', 'Stimme'].map((n, i)=>`<div><b>${sc[i]}</b><span>${n}</span><i style="--p:${sc[i] * 10}%"></i></div>`).join('')}</div>` : ''}
       <div class="sp-tiles">
         ${spTile(m.wpm || '–', 'Wörter/Min.', wCls, 'Ziel ' + tRange[0] + '–' + tRange[1])}
-        ${m.genauigkeit != null ? spTile(m.genauigkeit + ' %', 'Genauigkeit', m.genauigkeit >= 95 ? 'good' : m.genauigkeit >= 85 ? 'mid' : 'bad', 'vom Text erkannt') : spTile(m.fillerPerMin != null ? spDe(m.fillerPerMin) : '–', 'Füllwörter/Min.', fCls, m.fillerCount ? Object.entries(m.fuellwoerter).map(([k, v])=>k + ' ' + v + '×').join(', ') : 'Ziel unter 2')}
+        ${m.genauigkeit != null && !m.azure ? spTile(m.genauigkeit + ' %', 'Genauigkeit', m.genauigkeit >= 95 ? 'good' : m.genauigkeit >= 85 ? 'mid' : 'bad', 'vom Text erkannt') : spTile(m.fillerPerMin != null ? spDe(m.fillerPerMin) : '–', 'Füllwörter/Min.', fCls, m.fillerCount ? Object.entries(m.fuellwoerter).map(([k, v])=>k + ' ' + v + '×').join(', ') : 'Ziel unter 2')}
         ${spTile(m.pitchRange != null ? spDe(m.pitchRange) + ' HT' : '–', 'Tonhöhen-Spanne', pCls, m.pitchRange != null ? (m.pitchRange < 4 ? 'eher monoton' : m.pitchRange < 6 ? 'ok, mehr geht' : 'lebendig') : '')}
         ${spTile(m.pausen, 'Pausen', '', m.pauseMax ? 'längste ' + String(m.pauseMax).replace('.', ',') + ' s' : '')}
         ${spTile(m.endDrop != null ? String(m.endDrop).replace('.', ',') + ' dB' : '–', 'Leiser am Satzende', dCls, 'Ziel unter 4')}
         ${spTile(m.repeats != null ? m.repeats : '–', 'Doppelt gesagt', m.repeats > 2 ? 'bad' : m.repeats ? 'mid' : 'good', m.repeatWords && m.repeatWords.length ? m.repeatWords.join(', ') : 'z. B. „ich ich“')}
       </div>
-      ${m.unklar && m.unklar.length ? `<div class="sp-unklar"><b>Nicht oder anders erkannt:</b> ${m.unklar.map(escapeHtml).join(', ')}</div>` : ''}
+      ${m.unklar && m.unklar.length && !m.azure ? `<div class="sp-unklar"><b>Nicht oder anders erkannt:</b> ${m.unklar.map(escapeHtml).join(', ')}</div>` : ''}
+      ${spAzureHtml(m, az)}
       ${audioUrl ? `<audio controls src="${audioUrl}" class="sp-audio"></audio>` : ''}
       ${transcript ? `<details class="sp-trans"><summary>Was die Spracherkennung verstanden hat</summary><div>${escapeHtml(transcript)}</div></details>` : ''}
       <div class="sp-fb" id="spFb">${feedback ? renderSimpleMarkdown(feedback) : '<div class="loading">Der Logopäde hört sich das an ...</div>'}</div>
       <button type="button" class="primary" id="spAgain" style="width:100%;margin-top:14px;">🎙️ Nochmal</button>
     </div>`;
     el.querySelector('#spAgain').onclick = ()=>{ el.innerHTML = ''; spStart(); };
+    el.querySelectorAll('.sp-w[data-i]').forEach(w=>w.onclick = ()=>{
+      const x = az.words[+w.dataset.i], d = el.querySelector('#spAzDetail');
+      const err = { Mispronunciation:'falsch ausgesprochen', Omission:'ausgelassen', Insertion:'zusätzlich gesagt', None:'' }[x.e] || x.e;
+      const pr = [].concat((x.br || []).map(e=>({ UnexpectedBreak:'unerwartete Pause davor', MissingBreak:'fehlende Pause' }[e] || e)), (x.in || []).map(e=>({ Monotone:'monoton' }[e] || e)));
+      d.innerHTML = `<b>${escapeHtml(x.w)}</b> · ${x.s} Punkte${err ? ' · ' + err : ''}${pr.length ? ' · ' + pr.join(', ') : ''}${x.ph && x.ph.length ? `<div class="sp-phs">${x.ph.map(p=>`<span class="${p.s < 60 ? 'bad' : p.s < 80 ? 'mid' : 'good'}">${escapeHtml(p.p)}<small>${p.s}</small></span>`).join('')}</div>` : ''}`;
+    });
   }
-  async function spFeedback(m, transcript, audioUrl){
+  async function spFeedback(m, transcript, audioUrl, az){
     const T = SP_TYPES[sp.typ];
     const prev = (sp.sessions || []).slice(0, 5).map(s=>`${s.datum.slice(0, 10)} ${s.typ}: ${Math.round(s.m.wpm || 0)} Wörter/Min., Spanne ${s.m.pitchRange || '?'} HT, Füllwörter/Min. ${s.m.fillerPerMin ?? '?'}, Noten ${s.scores.join('/')}`).join('\n');
     const prompt = `Du bist ein erfahrener Logopäde und Sprechtrainer. Dominic (31, Agenturinhaber, macht Sales Calls) trainiert sein Sprechen: Artikulation, Aussprache, Betonung, Tempo, Flüssigkeit (auch Hänger und Stottern) und Stimme.
@@ -12304,7 +12423,9 @@ Messwerte aus der Aufnahme (automatisch, Browser):
 ${JSON.stringify(m)}
 Erklärung: wpm = Wörter pro Minute gesamt, artikulationsRate = Wörter pro Minute reine Sprechzeit, pitchRange = Tonhöhen-Spanne in Halbtönen (unter 4 monoton, 6 bis 12 lebendig), pitchMedian in Hz, dynamik = Lautstärke-Spanne in dB, endDrop = wie viel dB er am Ende von Phrasen leiser wird, pausen = Pausen ab 0,5 s, repeats = direkt wiederholte Wörter, genauigkeit = Anteil der Textwörter, die die Spracherkennung erkannt hat (niedrig heißt oft undeutlich), unklar = Wörter, die nicht erkannt wurden.
 
-Transkript der Spracherkennung (Achtung: Füllwörter wie „äh“ und kleine Fehler filtert die Erkennung oft heraus):
+${m.azure ? `Profi-Aussprache-Analyse (Microsoft Azure, 0 bis 100): ${JSON.stringify(m.azure)}
+Erklärung: PronScore gesamt, AccuracyScore = wie genau die Laute getroffen wurden, FluencyScore = Flüssigkeit, ProsodyScore = Betonung, Satzmelodie, Rhythmus, CompletenessScore = wie vollständig der Text gesprochen wurde. weak = Wörter mit schwacher Aussprache (Punkte), omit = ausgelassene Wörter, weakPh = schwächste Laute (Laut, Schnitt, Anzahl), breaks/intonation = Pausen- und Betonungsfehler. Nutze das als wichtigste Quelle für Aussprache und Betonung und nenne konkrete Wörter und Laute.
+` : ''}Transkript der Spracherkennung (Achtung: Füllwörter wie „äh“ und kleine Fehler filtert die Erkennung oft heraus):
 "${transcript || '(keins)'}"
 ${prev ? '\nLetzte Übungen zum Vergleich:\n' + prev : ''}
 
@@ -12321,13 +12442,13 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     const nm = fb.match(/\n?\**NOTEN:?\**\s*((?:\d{1,2}\s*,\s*){4}\d{1,2})\s*$/i);
     if(nm){ scores = nm[1].split(',').map(x=>Math.max(1, Math.min(10, +x.trim()))); fb = fb.slice(0, nm.index).trim(); }
     m.score = scores.length ? +(scores.reduce((a, b)=>a + b, 0) / scores.length).toFixed(1) : null;
-    spShowResult(m, fb, scores, audioUrl, transcript);
+    spShowResult(m, fb, scores, audioUrl, transcript, az);
     const fields = { 'Datum':new Date().toISOString(), 'Typ':sp.typ, 'Text':spText(), 'Transkript':transcript, 'Metriken':JSON.stringify(m), 'Feedback':fb, 'Scores':scores.join(',') };
     try{
       const id = await airtableCreate(TABLE_SPRECHEN, fields, ROUTINEN_BASE_ID); cacheDrop(TABLE_SPRECHEN, ROUTINEN_BASE_ID);
       (sp.sessions = sp.sessions || []).unshift({ id, datum:fields['Datum'], typ:sp.typ, text:fields['Text'], transkript:transcript, feedback:fb, m, scores });
       awardXP('sprechen:' + todayStr() + ':' + id, 'Sprechtraining', 10);
-      const h = document.querySelector('#panelSprechen .sp-trends'); if(h || sp.sessions.length === 1){ const res = document.getElementById('spResult').innerHTML; renderSprechen(); document.getElementById('spResult').innerHTML = res; const again = document.getElementById('spAgain'); if(again) again.onclick = ()=>{ document.getElementById('spResult').innerHTML = ''; spStart(); }; }
+      renderSprechen(); spShowResult(m, fb, scores, audioUrl, transcript, az);
     }catch(e){}
   }
 
