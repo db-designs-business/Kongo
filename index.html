@@ -1931,6 +1931,12 @@
 .sp-plan-fokus{ font-size:14.5px; font-weight:600; line-height:1.45; margin-bottom:8px; }
 .sp-plan-u{ padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04); margin-top:8px; font-size:13.5px; line-height:1.5; }
 .sp-plan-u b{ font-size:14.5px; } .sp-plan-u small{ margin-left:8px; color:var(--ink-soft); } .sp-plan-u div{ margin-top:3px; color:var(--ink-soft); }
+.sp-kat{ border-bottom:1px solid rgba(255,255,255,.06); padding:10px 0; }
+.sp-kat summary{ cursor:pointer; display:flex; gap:8px; align-items:baseline; list-style:none; font-size:14.5px; }
+.sp-kat summary::-webkit-details-marker{ display:none; }
+.sp-kat summary small{ margin-left:auto; color:var(--ink-soft); font-size:12px; white-space:nowrap; }
+.sp-kat div{ font-size:13.5px; line-height:1.55; color:var(--ink-soft); margin-top:6px; }
+.sp-kat div span{ display:block; font-size:12px; margin-top:4px; color:var(--forest); }
 </style>
 </head>
 <body>
@@ -12183,6 +12189,67 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     return { scores:a.scores, weak, omit, weakPh, breaks:br, intonation:it, ph:phAll };
   }
 
+  /* Übungskatalog (recherchiert aus Sprecherziehung, Logopädie und Stimmtherapie). Dient der KI als Kontext. */
+  const SP_KATALOG = [
+    // Atmung
+    { b:'Atmung', a:['Stimme','Flüssigkeit'], t:'Bauchatmung spüren', d:'2 Min.', x:'Aufrecht sitzen, eine Hand flach auf den Bauch. Ruhig ein- und ausatmen, die Hand soll sich beim Einatmen nach vorn bewegen, die Schultern bleiben unten. Grundlage für eine tragfähige Stimme und lange Sätze ohne Hetzen.' },
+    { b:'Atmung', a:['Stimme','Flüssigkeit','Tempo'], t:'f – sch – s ausströmen', d:'2 Min.', x:'Hand auf den Bauch, lang auf „ffff“ ausatmen, Pause, Atem einfallen lassen. Dann „schhhh“, Pause, dann „ssss“. Gleichmäßig und ohne Druck. Schult die Atemstütze und die Zischlaute gleichzeitig.' },
+    { b:'Atmung', a:['Stimme','Tempo'], t:'Atemrhythmus verlängern', d:'2 Min.', x:'Kurz einatmen, lang ausblasen: erst 1:3, dann 1:5, dann 1:7 (zählen). Nicht übertreiben, bei Schwindel aufhören. Verlängert die Ausatmung für längere Sinneinheiten.' },
+    { b:'Atmung', a:['Stimme'], t:'Gähnen und Seufzen', d:'1 Min.', x:'Herzhaft gähnen, Rachen weit, mit einem lockeren „haaa“ abseufzen. Löst Spannung im Kehlkopf und öffnet den Resonanzraum.' },
+    // Stimme
+    { b:'Stimme', a:['Stimme'], t:'Summen und Kauphonation', d:'2 Min.', x:'Mit geschlossenen Lippen „mmm“ summen und dabei kauen, als hättest du einen leckeren Bissen im Mund. Das Kribbeln an den Lippen zeigt die richtige Resonanz. Die Tonhöhe, die sich dabei bequem anfühlt, ist deine Indifferenzlage, aus der du sprechen solltest.' },
+    { b:'Stimme', a:['Stimme','Betonung'], t:'Lippenflattern mit Gleiten', d:'1 Min.', x:'Lippen locker „brrrr“ flattern lassen und dabei mit der Tonhöhe hoch und runter gleiten. Halb geschlossene Übung (SOVT), entlastet die Stimmlippen und trainiert den Tonhöhenumfang.' },
+    { b:'Stimme', a:['Stimme'], t:'Strohhalm-Phonation', d:'3 Min.', x:'Durch einen Strohhalm summen, erst auf einem Ton, dann gleitend hoch und runter, dann ein Kinderlied. Optional in ein halb volles Wasserglas blubbern. Gut untersuchte Stimmübung für eine leichtere, kräftigere Stimme.' },
+    { b:'Stimme', a:['Stimme','Flüssigkeit'], t:'Weicher Stimmeinsatz', d:'2 Min.', x:'Wörter mit Vokal am Anfang (Abend, Ende, immer, Oma) ganz weich beginnen, mit einem Hauch „h“ davor, ohne harten Knacklaut. Danach das „h“ weglassen, aber den weichen Beginn halten.' },
+    { b:'Stimme', a:['Stimme','Tempo'], t:'Locker aufzählen', d:'1 Min.', x:'Wochentage, Monate oder Zahlen locker und entspannt aufzählen, in der bequemen mittleren Stimmlage. Nicht pressen, nicht hoch rutschen.' },
+    { b:'Stimme', a:['Stimme','Betonung'], t:'Im Stehen und mit Gesten', d:'laufend', x:'Wichtige Gespräche im Stehen führen oder auf dem vorderen Stuhldrittel sitzen, Brustbein aufgerichtet, mit Gesten. Stimme und Satzmelodie werden dadurch lebendiger.' },
+    // Artikulation
+    { b:'Artikulation', a:['Deutlichkeit','Laute'], t:'Korken-Übung', d:'3–5 Min.', x:'Korken 3 bis 5 mm zwischen die Schneidezähne, einen Text so deutlich wie möglich laut lesen. Dann denselben Text ohne Korken. Maximal 3 bis 5 Minuten am Stück, täglich über 2 Wochen. Ersatz: kleiner Finger oder Stift.' },
+    { b:'Artikulation', a:['Deutlichkeit'], t:'Lippenlockerung', d:'1 Min.', x:'Pferdeschnauben, Karpfen (Fischmaul auf und zu), Breitmaulfrosch im Wechsel mit Lippen spitzen. Je 10 Wiederholungen.' },
+    { b:'Artikulation', a:['Deutlichkeit','Laute'], t:'Zungengymnastik', d:'1 Min.', x:'Zunge kreist zwischen Lippen und Zähnen, 5× je Richtung. Zungenspitze abwechselnd zu den Mundwinkeln, dann hinter die oberen Schneidezähne klopfen (t-t-t, d-d-d).' },
+    { b:'Artikulation', a:['Deutlichkeit'], t:'Kiefer lösen', d:'1 Min.', x:'Wangen und Kaumuskeln mit den Fingern massieren, Unterkiefer locker hängen lassen und leicht schütteln. „Mund auf“: beim Sprechen den Kiefer bewusst weiter öffnen.' },
+    { b:'Artikulation', a:['Deutlichkeit','Laute','Tempo'], t:'Zungenbrecher stufenweise', d:'3 Min.', x:'Erst sehr langsam und überdeutlich, jede Silbe sauber. Dann normales Tempo, dann schnell. Bei einem Fehler zurück auf langsam. Tempo nur steigern, wenn es fehlerfrei bleibt.' },
+    { b:'Artikulation', a:['Deutlichkeit','Laute'], t:'Flüster-Deutlichkeit', d:'2 Min.', x:'Einen Text flüstern, aber so deutlich, dass man ihn quer durch den Raum versteht. Zwingt zu präzisen Konsonanten statt Lautstärke.' },
+    // Laute
+    { b:'Laute', a:['Laute'], t:'Hören vor Sprechen', d:'2 Min.', x:'Erst die Vorlage anhören (🔊 Vorsprechen) und den Ziellaut bewusst wahrnehmen, dann nachsprechen und die eigene Aufnahme vergleichen. Wer den Unterschied nicht hört, kann ihn nicht sprechen.' },
+    { b:'Laute', a:['Laute','Deutlichkeit'], t:'Minimalpaare', d:'3 Min.', x:'Wortpaare, die sich nur in einem Laut unterscheiden, langsam im Wechsel sprechen, z. B. sch/ch: Kirsche – Kirche, Tasche – Tasse (sch/s), Rasen – Hasen, ts/st: Zeit – steil, lang/kurz: Staat – Stadt, Hüte – Hütte. Erst einzeln, dann in Sätzen.' },
+    { b:'Laute', a:['Laute'], t:'S-Laut sauber bilden', d:'3 Min.', x:'Zähne fast geschlossen, Zungenspitze hinter den unteren Schneidezähnen, Luft mittig über die Zunge. Sätze: „Ich esse süße Sachen.“ „Ich sitze im Zirkus.“ Spiegel nutzen, die Zunge darf nicht zwischen den Zähnen erscheinen.' },
+    { b:'Laute', a:['Laute'], t:'Sch-Laut sauber bilden', d:'3 Min.', x:'Lippen vorstülpen, Zähne leicht auseinander, Luft mittig. Satz: „Die Wäsche kommt in die Waschmaschine.“ Danach Minimalpaare sch/s und sch/ch.' },
+    { b:'Laute', a:['Laute'], t:'R über den Ach-Laut', d:'3 Min.', x:'Das deutsche Reibe-R liegt fast an derselben Stelle wie der Ach-Laut: „ach“ lang ziehen, dann stimmhaft werden lassen. Üben in rot, Brot, Rasen, grün. Nach kurzen Vokalen (gern, Wort) klingt es schwächer, nach langen (Meer, zur) wird es zu einem kurzen „a“.' },
+    { b:'Laute', a:['Laute','Deutlichkeit'], t:'Endungen und Auslaute', d:'2 Min.', x:'Wortenden bewusst sprechen: -en, -t, -st, -ts. Sätze mit vielen Endungen langsam lesen, die letzte Silbe jedes Wortes hörbar machen. Typisch beim Schnellsprechen: Endungen werden verschluckt.' },
+    { b:'Laute', a:['Laute'], t:'Laut-Sätze', d:'2 Min.', x:'Sätze, in denen der schwache Laut gehäuft vorkommt, am besten am Wortanfang, 5× hintereinander. Die KI erstellt sie passend zu deinen schwächsten Lauten.' },
+    // Tempo
+    { b:'Tempo', a:['Tempo','Deutlichkeit'], t:'Genau statt schnell', d:'3 Min.', x:'Ziel im Gespräch etwa 120 bis 150 Wörter pro Minute, deutlich darüber gilt als zu schnell. Einen Text bewusst 20 % langsamer lesen, jede betonte Silbe auskosten. Langsam wirkt souveräner, nicht langweiliger.' },
+    { b:'Tempo', a:['Tempo','Betonung'], t:'Pausen markieren', d:'3 Min.', x:'Im Text mit | die Pausen zwischen Sinneinheiten einzeichnen, nicht nur bei Satzzeichen. Dann so lesen, dass jede Pause hörbar ist. Je langsamer du sprichst, desto mehr Pausen.' },
+    { b:'Tempo', a:['Tempo','Flüssigkeit'], t:'Pause statt Füllwort', d:'laufend', x:'Jedes „äh“ durch eine bewusste Pause ersetzen. Pausen wirken für Zuhörer kompetent, Füllwörter unsicher. In der Aufnahme zählen und von Mal zu Mal senken.' },
+    { b:'Tempo', a:['Tempo','Deutlichkeit','Flüssigkeit'], t:'Silbenlesen', d:'2 Min.', x:'Einen Text Silbe für Silbe im gleichmäßigen Takt lesen (optional mit Metronom, ca. 120 bpm), dann zurück zum natürlichen Fluss. Bremst Hast und macht jede Silbe deutlich.' },
+    // Betonung
+    { b:'Betonung', a:['Betonung'], t:'Kontrastakzent', d:'2 Min.', x:'Denselben Satz mehrfach sprechen und jedes Mal ein anderes Wort betonen: „Das ist ein Mann.“ – „Das IST ein Mann.“ – „Das ist EIN Mann.“ Hören, wie sich die Bedeutung ändert.' },
+    { b:'Betonung', a:['Betonung','Stimme'], t:'Ein Betonungswort pro Satz', d:'3 Min.', x:'In jedem Satz das wichtigste Wort unterstreichen und dieses mit Tonhöhe, Lautstärke und Länge hervorheben, den Rest zurücknehmen. Gegen monotones Sprechen.' },
+    { b:'Betonung', a:['Betonung','Laute'], t:'Wortakzent unterscheiden', d:'1 Min.', x:'Wortpaare mit wanderndem Akzent: UMfahren – umFAHren, ÜBERsetzen – überSETZen, WIEderholen – wiederHOlen. Bewusst die betonte Silbe tragen.' },
+    { b:'Betonung', a:['Betonung','Tempo'], t:'Pausen ändern Bedeutung', d:'1 Min.', x:'„Malen wir Mama?“ gegen „Malen wir, | Mama?“ oder „Ich arbeite. Nicht stören, bitte.“ gegen „Ich arbeite nicht. Stören, bitte.“ Zeigt, wie stark Pausen den Sinn tragen.' },
+    { b:'Betonung', a:['Betonung','Stimme'], t:'Melodie am Satzende', d:'2 Min.', x:'Aussagesätze am Ende mit der Tonhöhe fallen lassen, aber nicht leiser werden. Fragen steigen. Den letzten Wörtern bewusst Kraft geben, das ist der Punkt, an dem viele die Stimme verlieren.' },
+    { b:'Betonung', a:['Betonung','Stimme'], t:'Mit Begeisterung erzählen', d:'2 Min.', x:'Von etwas erzählen, das dich wirklich begeistert, und auf die Satzmelodie achten. Dann denselben Schwung auf ein Business-Thema übertragen. Wer begeistert ist, spricht automatisch lebendiger.' },
+    // Flüssigkeit
+    { b:'Flüssigkeit', a:['Flüssigkeit'], t:'Gedehntes Sprechen', d:'3 Min.', x:'Sehr langsam sprechen und die Vokale dehnen, übertrieben, auch wenn es seltsam klingt. Danach Schritt für Schritt zum normalen Tempo zurück und die Lockerheit mitnehmen.' },
+    { b:'Flüssigkeit', a:['Flüssigkeit','Stimme'], t:'Sanfter Start', d:'2 Min.', x:'Jede Äußerung mit einem leichten Luftstrom und weichem Stimmbeginn starten, nicht mit hartem Ansatz. Verhindert Blockaden am Satzanfang.' },
+    { b:'Flüssigkeit', a:['Flüssigkeit','Deutlichkeit'], t:'Leichte Lautkontakte', d:'2 Min.', x:'Konsonanten wie p, t, k, b, d, g nur leicht berühren statt fest zu drücken, Lippen und Zunge locker. Gut gegen Hänger an harten Lauten.' },
+    { b:'Flüssigkeit', a:['Flüssigkeit'], t:'Durchgehender Stimmfluss', d:'2 Min.', x:'Wörter innerhalb einer Sinneinheit aneinanderbinden, die Stimme läuft durch wie beim Singen. Pausen nur zwischen den Einheiten.' },
+    { b:'Flüssigkeit', a:['Flüssigkeit'], t:'Nach dem Hänger: Pause und neu', d:'laufend', x:'Nach einem Hänger nicht durchdrücken: kurz 2 bis 3 Sekunden Pause, lockern, dann das Wort mit sanftem Start noch einmal sagen.' },
+    // Vortrag und Sales
+    { b:'Vortrag', a:['Betonung','Tempo','Stimme'], t:'Pitch mit Pausen', d:'3 Min.', x:'Einen 60-Sekunden-Pitch aufnehmen: vor der Kernaussage eine Pause, die Kernaussage langsamer und betont, am Ende eine klare Frage. Anhören und eine Sache verbessern.' },
+    { b:'Vortrag', a:['Tempo','Flüssigkeit','Betonung'], t:'Aufnahme und Selbstkritik', d:'3 Min.', x:'Sich selbst aufnehmen und auf genau eine Sache achten (z. B. Satzende, Füllwörter, Tempo). Dann neu aufnehmen. Kleine Schritte bringen mehr als alles gleichzeitig.' }
+  ];
+  const spKatalogText = (axes)=>SP_KATALOG.filter(k=>!axes || k.a.some(a=>axes.includes(a))).map(k=>`- [${k.b}] ${k.t} (${k.d}; hilft bei ${k.a.join(', ')}): ${k.x}`).join('\n');
+  function openSpKatalog(){
+    const P = spProfile(sp.sessions || []);
+    const weak = P ? SP_AXES.map((a, i)=>[a, P.v[i]]).filter(x=>x[1] != null).sort((a, b)=>a[1] - b[1]).slice(0, 2).map(x=>x[0]) : [];
+    const groups = [...new Set(SP_KATALOG.map(k=>k.b))];
+    openErnModal(`<div class="modal-title">📚 Übungsbibliothek</div>
+      <div class="modal-sub">${SP_KATALOG.length} Übungen aus Sprecherziehung, Logopädie und Stimmtraining.${weak.length ? ' ⭐ = passt zu deinen schwächsten Bereichen (' + weak.join(', ') + ').' : ''}</div>
+      ${groups.map(g=>`<div class="sp-label" style="margin-top:14px;">${g}</div>${SP_KATALOG.filter(k=>k.b === g).map(k=>`<details class="sp-kat"><summary>${k.a.some(a=>weak.includes(a)) ? '⭐ ' : ''}<b>${escapeHtml(k.t)}</b><small>${escapeHtml(k.d)}</small></summary><div>${escapeHtml(k.x)}<span>Hilft bei: ${k.a.join(', ')}</span></div></details>`).join('')}`).join('')}`);
+  }
+
   /* ----- Profil (Sternendiagramm), schwache Laute, Trainingsplan, Tagesprogramm ----- */
   const SP_AXES = ['Tempo', 'Deutlichkeit', 'Betonung', 'Flüssigkeit', 'Stimme', 'Laute'];
   function spProfile(list){
@@ -12222,7 +12289,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
   function spProfileHtml(){
     const list = sp.sessions || []; const P = spProfile(list), Pp = spProfile(list.slice(5));
     const ph = spPhonemes();
-    if(!P) return `<div class="card sp-prof"><div class="sp-label">Dein Sprechprofil</div><div class="hint" style="margin:4px 0 0;">Nach der ersten Übung siehst du hier dein Sternendiagramm: wo du stark bist und wo du trainieren solltest.</div></div>`;
+    if(!P) return `<div class="card sp-prof"><div class="sp-label">Dein Sprechprofil</div><div class="hint" style="margin:4px 0 0;">Nach der ersten Übung siehst du hier dein Sternendiagramm: wo du stark bist und wo du trainieren solltest.</div><button type="button" class="aufg-link" id="spKatBtn" style="margin-top:10px;">📚 Alle ${SP_KATALOG.length} Übungen ansehen</button></div>`;
     const weakest = SP_AXES.map((a, i)=>[a, P.v[i]]).filter(x=>x[1] != null).sort((a, b)=>a[1] - b[1]).slice(0, 2);
     const pl = sp.plan;
     return `<div class="card sp-prof">
@@ -12237,6 +12304,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
           <div class="hint" style="margin:8px 0 0;">Erstellt am ${new Date(pl.datum).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })} · fließt automatisch ins Tagesprogramm</div>
         </div>` : '<div class="hint" style="margin:4px 0 0;">Noch kein Plan. Die KI stellt dir Übungen genau für deine schwächsten Bereiche zusammen.</div>'}
       <button type="button" class="ghost" id="spPlanBtn" style="width:100%;margin-top:10px;">✦ ${pl ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}</button>
+      <button type="button" class="aufg-link" id="spKatBtn" style="margin-top:10px;">📚 Alle ${SP_KATALOG.length} Übungen ansehen</button>
     </div>`;
   }
   function spWeakSummary(){
@@ -12255,7 +12323,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const prompt = 'Du bist Logopäde und Sprechtrainer für Dominic (31, Agenturinhaber, Sales Calls). Hier ist seine aktuelle Analyse:\n' + (info || 'Noch keine Daten, erstelle einen ausgewogenen Einstiegsplan.') +
       '\n\nErstelle einen Trainingsplan, der GENAU seine schwächsten Punkte verbessert. Antworte NUR mit JSON in diesem Format:\n' +
       '{"fokus":"ein Satz, worauf er sich die nächsten Tage konzentriert","uebungen":[{"titel":"kurzer Name","dauer":"z. B. 2 Min.","anleitung":"2 bis 3 Sätze, wie genau"}],"zungenbrecher":"ein deutscher Zungenbrecher, der seine schwachen Laute trainiert","text_lesen":"ein Vorlesetext mit 4 bis 6 Sätzen, der seine schwachen Laute und Betonung gezielt trainiert","thema_frei":"ein Thema zum freien Sprechen für 60 Sekunden, passend zu seinem Alltag"}\n' +
-      'Genau 3 Übungen (logopädisch fundiert, z. B. Korken-Übung, Minimalpaare, Betonungsübungen, Pausen markieren, Atemstütze, Silbenlesen). Deutsch, du-Form.';
+      'Genau 3 Übungen. Wähle sie aus diesem Übungskatalog (Titel genau übernehmen) und passe die Anleitung konkret an seine Schwächen an, z. B. mit seinen schwachen Lauten oder Beispielwörtern:\n' + spKatalogText() + '\nDeutsch, du-Form.';
     try{
       const r = await callClaudeCoach(prompt); const j = JSON.parse((r.match(/\{[\s\S]*\}/) || [''])[0]);
       const fields = { 'Datum':new Date().toISOString(), 'Typ':'plan', 'Feedback':JSON.stringify(j) };
@@ -12365,6 +12433,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     $('#spProgGo').onclick = ()=>spProgStart(el.querySelector('#spProgGo'));
     $('#spProgStop').onclick = ()=>{ sp.prog = null; renderSprechen(); };
     $('#spPlanBtn').onclick = ()=>spMakePlan(el.querySelector('#spPlanBtn'));
+    $('#spKatBtn').onclick = openSpKatalog;
     $('#spTts').onclick = ()=>spSpeak(el.querySelector('#spTts'), 0);
     $('#spTtsSlow').onclick = ()=>spSpeak(el.querySelector('#spTtsSlow'), -30);
     $('#spWarmDone').onclick = spProgNext;
@@ -12637,9 +12706,12 @@ ${prev ? '\nLetzte Übungen zum Vergleich:\n' + prev : ''}
 Gib Feedback wie ein guter Logopäde: kurz, konkret, ermutigend, ehrlich. Aufbau:
 **Das war gut:** 1 bis 2 Punkte.
 **Daran arbeiten:** 2 bis 3 Punkte, jeweils mit dem Grund aus den Messwerten oder dem Transkript.
-**Übung für das nächste Mal:** eine konkrete Technik (z. B. Korken-Übung, Pausen markieren, Betonungswort pro Satz, Atemübung, langsames Silbensprechen bei Hängern) mit kurzer Anleitung.
+**Übung für das nächste Mal:** eine konkrete Übung aus dem Katalog unten, die zu seinem größten Problem in dieser Aufnahme passt, mit kurzer, auf ihn angepasster Anleitung.
 ${prev ? 'Sag in einem Satz, was sich zu den letzten Übungen verbessert oder verschlechtert hat.' : ''}
 Bewerte nichts, was man aus den Daten nicht wissen kann. Deutsch, du-Form, einfache Markdown-Formatierung.
+
+Übungskatalog (wähle daraus):
+${spKatalogText()}
 Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,Stimme jeweils 1 bis 10, z. B. NOTEN: 7,6,5,8,6`;
     let fb = '', scores = [];
     try{ fb = await callClaudeCoach(prompt); }
