@@ -12679,8 +12679,9 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
   const ujSearchUrl = j=>'https://www.upwork.com/nx/search/jobs/?q=' + encodeURIComponent(String(j.title || '').replace(/(…|\.\.\.)\s*$/, '').slice(0, 80));
   async function upJobsLoad(force){
     if(uj.loaded && !force) return;
+    const first = !uj.loaded;
     const j = await kgApi('upwork.php?action=list');
-    uj.jobs = j.jobs || []; uj.settings = j.settings; uj.last = j.last; uj.google = j.google; uj.selftest = j.selftest || null; uj.sheetQueue = j.sheet_queue || []; uj.drafter = j.drafter || null; uj.loaded = true; if(uj.jobs.some(x=>x.ai && x.ai.state === 'working')) setTimeout(()=>ujAiPoll(), 0);
+    uj.jobs = j.jobs || []; uj.settings = j.settings; uj.last = j.last; uj.google = j.google; uj.selftest = j.selftest || null; uj.sheetQueue = j.sheet_queue || []; uj.drafter = j.drafter || null; uj.loaded = true; if(first && uj.tab === 'neu' && uj.jobs.some(x=>ujInTab(x, 'arbeit'))) uj.tab = 'arbeit'; if(uj.jobs.some(x=>x.ai && x.ai.state === 'working')) setTimeout(()=>ujAiPoll(), 0);
   }
   function upShowView(){
     document.querySelectorAll('#upView .aufg-tab').forEach(b=>b.classList.toggle('active', b.dataset.v === uj.view));
