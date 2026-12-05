@@ -1828,6 +1828,51 @@
 .leaflet-control-attribution a{ color:#9fb !important; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip{ background:#0f1719 !important; color:#e8f0ef !important; }
 .leaflet-container a.leaflet-popup-close-button{ color:#9aa !important; }
+/* ---------- Sprechtraining ---------- */
+.sp-tabs{ display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; scrollbar-width:none; }
+.sp-tabs::-webkit-scrollbar{ display:none; }
+.sp-tabs button{ flex:0 0 auto; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); border-radius:999px; padding:8px 13px; font-size:13.5px; font-weight:600; cursor:pointer; }
+.sp-tabs button.on{ background:var(--forest); color:#04201d; border-color:transparent; }
+.sp-label{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-soft); font-weight:700; margin-bottom:8px; }
+.sp-text{ font-size:19px; line-height:1.55; font-weight:500; }
+.sp-text.topic{ font-size:20px; font-weight:700; line-height:1.35; }
+.sp-hint{ font-size:13px; color:var(--ink-soft); margin-top:10px; }
+.sp-tools{ display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }
+.sp-rec-wrap{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:20px; }
+.sp-rec{ width:78px; height:78px; border-radius:50%; border:0; background:var(--forest); color:#04201d; display:grid; place-items:center; cursor:pointer; box-shadow:0 0 0 8px rgba(34,227,211,.12), 0 10px 30px rgba(34,227,211,.25); transition:transform .15s ease; }
+.sp-rec:active{ transform:scale(.95); }
+.sp-rec svg{ width:32px; height:32px; }
+.sp-rec.on{ background:#ff5a5f; box-shadow:0 0 0 8px rgba(255,90,95,.15); animation:spPulse 1.6s ease-in-out infinite; }
+.sp-rec.on i{ width:24px; height:24px; border-radius:6px; background:#fff; display:block; }
+@keyframes spPulse{ 50%{ box-shadow:0 0 0 16px rgba(255,90,95,.06); } }
+.sp-rec-lbl{ font-size:13px; color:var(--ink-soft); }
+.sp-meter{ width:70%; height:6px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; }
+.sp-meter i{ display:block; height:100%; width:0; background:var(--forest); transition:width .08s linear; }
+.sp-live{ font-size:14px; line-height:1.5; min-height:22px; text-align:center; color:var(--ink); opacity:.85; max-height:120px; overflow:auto; }
+.sp-scores{ display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; margin-bottom:14px; }
+.sp-scores div{ text-align:center; position:relative; padding-bottom:8px; }
+.sp-scores b{ display:block; font-size:22px; font-weight:800; color:var(--forest); }
+.sp-scores span{ font-size:10.5px; color:var(--ink-soft); }
+.sp-scores i{ position:absolute; left:15%; right:15%; bottom:0; height:3px; border-radius:2px; background:rgba(255,255,255,.08); }
+.sp-scores i::after{ content:''; position:absolute; left:0; top:0; bottom:0; width:var(--p); background:var(--forest); border-radius:2px; }
+.sp-tiles{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.sp-tile{ border:1px solid rgba(255,255,255,.07); border-radius:14px; padding:10px 8px; text-align:center; }
+.sp-tile b{ display:block; font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; }
+.sp-tile span{ display:block; font-size:11px; color:var(--ink-soft); margin-top:2px; }
+.sp-tile small{ display:block; font-size:10.5px; color:var(--ink-soft); opacity:.75; margin-top:3px; line-height:1.3; }
+.sp-tile.good b{ color:var(--forest); } .sp-tile.mid b{ color:#f5b942; } .sp-tile.bad b{ color:#ff6b6b; }
+.sp-unklar{ font-size:13px; margin-top:12px; line-height:1.5; }
+.sp-audio{ width:100%; margin-top:12px; }
+.sp-trans{ margin-top:10px; font-size:13px; } .sp-trans summary{ cursor:pointer; color:var(--ink-soft); } .sp-trans div{ margin-top:6px; line-height:1.5; }
+.sp-fb{ margin-top:14px; font-size:14.5px; line-height:1.55; }
+.sp-trends{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.sp-trend{ border:1px solid rgba(255,255,255,.07); border-radius:14px; padding:10px 12px; display:grid; grid-template-columns:1fr auto; align-items:end; gap:2px 8px; }
+.sp-trend span{ grid-column:1 / -1; font-size:11px; color:var(--ink-soft); }
+.sp-trend b{ font-size:17px; font-weight:800; }
+.sp-hist-item{ display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.05); cursor:pointer; font-size:14px; }
+.sp-hist-item:last-child{ border-bottom:0; }
+.sp-hist-item small{ margin-left:auto; color:var(--ink-soft); }
+.sp-hist-item b{ min-width:30px; text-align:right; color:var(--forest); }
 </style>
 </head>
 <body>
@@ -1921,6 +1966,7 @@
       <div class="nav-group">Leben</div>
       <button type="button" class="nav-menu-item" id="navVision">🌄 Vision Board</button>
       <button type="button" class="nav-menu-item" data-tab="reisen">✈️ Reisen</button>
+      <button type="button" class="nav-menu-item" data-tab="sprechen">🗣️ Sprechtraining</button>
       <div class="nav-group">BDRIVEN</div>
       <button type="button" class="nav-menu-item" data-tab="crm">CRM</button>
       <button type="button" class="nav-menu-item" data-tab="upwork">Upwork</button>
@@ -2486,6 +2532,8 @@
       <div id="upBody"><div class="loading">Lade ...</div></div>
     </div>
   </div>
+
+  <div id="panelSprechen" style="display:none;"></div>
 
   <div id="panelReisen" style="display:none;">
     <div class="aufg-head"><h1>Reisen</h1><button type="button" class="crm-add" id="reiseAddBtn">+ Ort</button></div>
@@ -3464,7 +3512,7 @@
   const panelKoerper = document.getElementById('panelKoerper');
   const panelAktivitaeten = document.getElementById('panelAktivitaeten');
 
-  const panels = { home: panelHome, work: panelWork, reflexion: panelReflexion, routinen: panelRoutinen, ziele: panelZiele, affirmationen: panelAffirmationen, wutjournal: panelWutjournal, satzergaenzung: panelSatzergaenzung, sprechuebung: panelSprechuebung, worksheets: panelWorksheets, lesen: panelLesen, aktivitaeten: panelAktivitaeten, aufgaben: panelAufgaben, koerper: panelKoerper, kalender: document.getElementById('panelKalender'), fortschritt: document.getElementById('panelFortschritt'), nachrichten: document.getElementById('panelNachrichten'), upwork: document.getElementById('panelUpwork'), crm: document.getElementById('panelCrm'), reisen: document.getElementById('panelReisen') };
+  const panels = { home: panelHome, work: panelWork, reflexion: panelReflexion, routinen: panelRoutinen, ziele: panelZiele, affirmationen: panelAffirmationen, wutjournal: panelWutjournal, satzergaenzung: panelSatzergaenzung, sprechuebung: panelSprechuebung, worksheets: panelWorksheets, lesen: panelLesen, aktivitaeten: panelAktivitaeten, aufgaben: panelAufgaben, koerper: panelKoerper, kalender: document.getElementById('panelKalender'), fortschritt: document.getElementById('panelFortschritt'), nachrichten: document.getElementById('panelNachrichten'), upwork: document.getElementById('panelUpwork'), crm: document.getElementById('panelCrm'), reisen: document.getElementById('panelReisen'), sprechen: document.getElementById('panelSprechen') };
 
   const AKTIVITAETEN_TABS = ['sprechuebung','lesen','work','affirmationen','wutjournal','satzergaenzung','worksheets'];
   // Zurück-Buttons nur für Aktivitäten-Unterseiten (Start erreicht man über die Bottom-Bar)
@@ -11981,6 +12029,308 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     };
   }
 
+  /* =========================================================
+     SPRECHTRAINING (KI-Logopäde): Aufnahme, Messwerte im Browser, Feedback von Claude
+     ========================================================= */
+  const TABLE_SPRECHEN = 'tblKgSprechen0001';
+  const SP_TYPES = {
+    lesen:  { name:'Vorlesen', icon:'📖', hint:'Lies den Text laut und deutlich vor, in deinem natürlichen Tempo.' },
+    frei:   { name:'Frei sprechen', icon:'💬', hint:'Sprich 60 bis 90 Sekunden frei zum Thema. Nicht ablesen.' },
+    zunge:  { name:'Zungenbrecher', icon:'👅', hint:'Erst langsam und überdeutlich, dann zweimal schneller.' },
+    pitch:  { name:'Pitch', icon:'🎯', hint:'Dein Verkaufsgespräch: ruhig, klar, mit Pausen an den wichtigen Stellen.' }
+  };
+  const SP_TEXTS = {
+    lesen: [
+      'Wer morgens früh aufsteht, hat den Tag schon halb gewonnen. Die ersten Stunden gehören dir allein, bevor das Telefon klingelt und andere über deine Zeit bestimmen. Nutze sie bewusst: für Bewegung, für einen klaren Plan und für die eine Aufgabe, die wirklich zählt.',
+      'Eine gute Website ist kein Kunstwerk, sondern ein Werkzeug. Sie muss in drei Sekunden zeigen, was du anbietest, für wen und warum gerade du. Alles andere ist Dekoration. Wer das verstanden hat, gewinnt mehr Anfragen mit weniger Aufwand.',
+      'Der Weg nach Südostasien beginnt nicht am Flughafen, sondern mit Entscheidungen im Alltag. Jeder Euro, der gespart wird, jede Stunde, die in das eigene Geschäft fließt, und jeder Kunde, der zufrieden ist, bringt das Ziel ein Stück näher.',
+      'Prosodie beschreibt die Melodie der Sprache: Betonung, Rhythmus und Pausen. Wer monoton spricht, verliert seine Zuhörer, selbst wenn der Inhalt hervorragend ist. Wer dagegen gezielt betont und bewusst innehält, wirkt sicher, kompetent und sympathisch.'
+    ],
+    frei: [
+      'Erkläre in 60 Sekunden, was BDRIVEN macht und für wen.',
+      'Erzähl von deinem letzten Urlaub: Wo warst du, was war das Highlight?',
+      'Was würdest du einem 18-Jährigen über Selbstständigkeit raten?',
+      'Beschreibe deinen perfekten Tag in Da Nang.',
+      'Warum ist Training für dich wichtig? Überzeuge jemanden, der keinen Sport macht.',
+      'Erkläre einem Laien, was lokales SEO ist.'
+    ],
+    zunge: [
+      'Fischers Fritz fischt frische Fische, frische Fische fischt Fischers Fritz.',
+      'Blaukraut bleibt Blaukraut und Brautkleid bleibt Brautkleid.',
+      'Zwischen zwei Zwetschgenzweigen zwitschern zwei Schwalben.',
+      'Der Cottbuser Postkutscher putzt den Cottbuser Postkutschkasten.',
+      'Im dichten Fichtendickicht picken dicke Finken tüchtig.',
+      'Es klapperten die Klapperschlangen, bis ihre Klappern schlapper klangen.',
+      'Wenn hinter Fliegen Fliegen fliegen, fliegen Fliegen Fliegen nach.',
+      'Schnecken erschrecken, wenn Schnecken an Schnecken schlecken.'
+    ],
+    pitch: [
+      'Pitch an einen Pflegedienst: Warum braucht er eine neue Website mit lokalem SEO, und was hat er konkret davon?',
+      'Telefon-Einstieg bei einem Physiotherapeuten, der dich nicht kennt: die ersten 30 Sekunden.',
+      'Einwand „Das ist mir zu teuer“: Reagiere ruhig und überzeugend.',
+      'Abschluss eines Sales Calls: Fasse zusammen und vereinbare den nächsten Schritt.'
+    ]
+  };
+  const SP_FILLERS = ['äh','ähm','öh','öhm','hm','hmm','em','ehm','also','quasi','sozusagen','halt','irgendwie','eigentlich','genau','ja'];
+  const sp = { typ:'lesen', idx:{}, rec:null, sessions:null, last:null };
+  try{ Object.assign(sp, JSON.parse(localStorage.getItem('kongrow_sp') || '{}')); sp.rec = null; sp.sessions = null; sp.last = null; }catch(e){}
+  const spSave = ()=>{ try{ localStorage.setItem('kongrow_sp', JSON.stringify({ typ:sp.typ, idx:sp.idx, custom:sp.custom || {} })); }catch(e){} };
+  sp.custom = sp.custom || {};
+  const spText = ()=>sp.custom[sp.typ] || SP_TEXTS[sp.typ][(sp.idx[sp.typ] || 0) % SP_TEXTS[sp.typ].length];
+  const spWords = t=>(t || '').toLowerCase().replace(/[„“"‚‘'.,;:!?()\[\]–—-]/g, ' ').split(/\s+/).filter(Boolean);
+
+  async function spLoad(){
+    if(sp.sessions) return sp.sessions;
+    const rows = await airtableList(TABLE_SPRECHEN, ROUTINEN_BASE_ID).catch(()=>[]);
+    sp.sessions = rows.map(r=>{ const f = r.fields || {}; let m = {}; try{ m = JSON.parse(f['Metriken'] || '{}'); }catch(e){}
+      return { id:r.id, datum:f['Datum'] || '', typ:f['Typ'] || '', text:f['Text'] || '', transkript:f['Transkript'] || '', feedback:f['Feedback'] || '', m, scores:(f['Scores'] || '').split(',').map(Number).filter(n=>!isNaN(n)) }; })
+      .sort((a, b)=>b.datum.localeCompare(a.datum));
+    return sp.sessions;
+  }
+  function spOpen(){ renderSprechen(); spLoad().then(renderSprechen); }
+
+  function renderSprechen(){
+    const el = document.getElementById('panelSprechen'); if(!el) return;
+    if(sp.rec) return;   // während der Aufnahme nicht neu zeichnen
+    const T = SP_TYPES[sp.typ], text = spText();
+    const isTopic = sp.typ === 'frei' || sp.typ === 'pitch';
+    el.innerHTML = `<div class="aufg-head"><h1>Sprechtraining</h1></div>
+      <div class="sp-tabs">${Object.entries(SP_TYPES).map(([k, v])=>`<button type="button" data-t="${k}" class="${k === sp.typ ? 'on' : ''}">${v.icon} ${v.name}</button>`).join('')}</div>
+      <div class="card sp-card">
+        <div class="sp-label">${isTopic ? 'Thema' : 'Text'}</div>
+        <div class="sp-text ${isTopic ? 'topic' : ''}">${escapeHtml(text)}</div>
+        <div class="sp-hint">${T.hint}</div>
+        <div class="sp-tools"><button type="button" class="aufg-link" id="spNext">↻ Anderer ${isTopic ? 'Thema' : 'Text'}</button><button type="button" class="aufg-link" id="spAi">✦ Von der KI</button><button type="button" class="aufg-link" id="spOwn">✎ Eigener</button></div>
+        <div class="sp-rec-wrap">
+          <button type="button" class="sp-rec" id="spRec" aria-label="Aufnahme starten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <div class="sp-rec-lbl">Tippen zum Aufnehmen</div>
+        </div>
+      </div>
+      <div id="spResult"></div>
+      ${spHistoryHtml()}`;
+    el.querySelectorAll('.sp-tabs button').forEach(b=>b.onclick = ()=>{ sp.typ = b.dataset.t; spSave(); renderSprechen(); });
+    el.querySelector('#spNext').onclick = ()=>{ delete sp.custom[sp.typ]; sp.idx[sp.typ] = (sp.idx[sp.typ] || 0) + 1; spSave(); renderSprechen(); };
+    el.querySelector('#spOwn').onclick = ()=>{
+      const box = el.querySelector('.sp-text'); box.innerHTML = `<textarea id="spOwnTa" style="min-height:110px;">${escapeHtml(text)}</textarea><button type="button" class="ghost" id="spOwnOk" style="margin-top:8px;">Übernehmen</button>`;
+      el.querySelector('#spOwnOk').onclick = ()=>{ const v = el.querySelector('#spOwnTa').value.trim(); if(v){ sp.custom[sp.typ] = v; spSave(); } renderSprechen(); };
+    };
+    el.querySelector('#spAi').onclick = async ()=>{
+      const b = el.querySelector('#spAi'); if(b.disabled) return; b.disabled = true; b.textContent = '✦ Denke nach ...';
+      const weak = spWeakness();
+      const ask = { lesen:'einen Vorlesetext (4 bis 6 Sätze, Deutsch, Alltag oder Business), der gezielt Aussprache, Betonung und Satzmelodie trainiert',
+        zunge:'einen neuen deutschen Zungenbrecher (ein bis zwei Sätze)', frei:'ein Thema zum freien Sprechen für 60 bis 90 Sekunden (eine Frage oder Aufgabe)',
+        pitch:'eine Sales-Situation für einen Webdesign- und SEO-Agenturinhaber, die er laut üben soll (eine Aufgabe in einem Satz)' }[sp.typ];
+      try{ const t = await callClaudeCoach('Du bist Logopäde und Sprechtrainer. Erstelle ' + ask + '.' + (weak ? ' Berücksichtige seine aktuellen Schwächen: ' + weak + '.' : '') + ' Antworte NUR mit dem Text selbst, ohne Einleitung, ohne Anführungszeichen.');
+        sp.custom[sp.typ] = t.trim().replace(/^["„]|["“]$/g, ''); spSave(); }catch(e){ kgUndoToast(e.message); }
+      renderSprechen();
+    };
+    el.querySelector('#spRec').onclick = spStart;
+    el.querySelectorAll('.sp-hist-item').forEach(h=>h.onclick = ()=>{ const s = sp.sessions.find(x=>x.id === h.dataset.id); if(s) spShowResult(s.m, s.feedback, s.scores, null, s.transkript); window.scrollTo({ top:0, behavior:'smooth' }); });
+  }
+  function spWeakness(){
+    const s = (sp.sessions || []).slice(0, 5); if(!s.length) return '';
+    const w = [];
+    const avg = k=>s.reduce((a, x)=>a + (+x.m[k] || 0), 0) / s.length;
+    if(avg('wpm') > 165) w.push('spricht zu schnell'); if(avg('wpm') && avg('wpm') < 105) w.push('spricht eher langsam');
+    if(avg('pitchRange') && avg('pitchRange') < 4.5) w.push('eher monoton');
+    if(avg('fillerPerMin') > 4) w.push('viele Füllwörter'); if(avg('endDrop') > 6) w.push('wird am Satzende leiser');
+    if(avg('repeats') > 1) w.push('Wiederholungen oder Hänger');
+    return w.join(', ');
+  }
+  function spHistoryHtml(){
+    const s = sp.sessions || []; if(!s.length) return '';
+    const last = s.slice(0, 10).reverse();
+    const spark = (k, good)=>{ const v = last.map(x=>+x.m[k]).filter(x=>isFinite(x) && x > 0); if(v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v), w = 90, h = 26;
+      const pts = v.map((y, i)=>`${(i / (v.length - 1) * w).toFixed(1)},${(h - 3 - (mx === mn ? .5 : (y - mn) / (mx - mn)) * (h - 6)).toFixed(1)}`).join(' ');
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="var(--forest)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
+    const avgSc = x=>x.scores.length ? spDe((x.scores.reduce((a, b)=>a + b, 0) / x.scores.length).toFixed(1)) : '–';
+    return `<div class="step-label" style="margin-top:22px;">Verlauf</div>
+      <div class="sp-trends">
+        <div class="sp-trend"><span>Gesamtnote</span>${spark('score')}<b>${avgSc(s[0])}</b></div>
+        <div class="sp-trend"><span>Tempo (Wörter/Min.)</span>${spark('wpm')}<b>${Math.round(s[0].m.wpm || 0) || '–'}</b></div>
+        <div class="sp-trend"><span>Tonhöhen-Spanne</span>${spark('pitchRange')}<b>${s[0].m.pitchRange ? spDe(s[0].m.pitchRange.toFixed(1)) + ' HT' : '–'}</b></div>
+        <div class="sp-trend"><span>Füllwörter/Min.</span>${spark('fillerPerMin')}<b>${s[0].m.fillerPerMin != null ? spDe(s[0].m.fillerPerMin.toFixed(1)) : '–'}</b></div>
+      </div>
+      <div class="card" style="padding:4px 16px;">${s.slice(0, 15).map(x=>`<div class="sp-hist-item" data-id="${x.id}"><span>${(SP_TYPES[x.typ] || {}).icon || '🗣️'} ${escapeHtml((SP_TYPES[x.typ] || {}).name || x.typ)}</span><small>${new Date(x.datum).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })}</small><b>${avgSc(x)}</b></div>`).join('')}</div>`;
+  }
+
+  // Grundfrequenz per Autokorrelation (75 bis 400 Hz)
+  function spPitch(buf, rate){
+    const n = buf.length; let rms = 0; for(let i = 0; i < n; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / n);
+    if(rms < 0.008) return 0;
+    const minL = Math.floor(rate / 400), maxL = Math.floor(rate / 75);
+    let best = 0, bestL = 0;
+    for(let L = minL; L <= maxL; L++){ let c = 0; for(let i = 0; i < n - L; i++) c += buf[i] * buf[i + L]; if(c > best){ best = c; bestL = L; } }
+    let c0 = 0; for(let i = 0; i < n; i++) c0 += buf[i] * buf[i];
+    return best / c0 > 0.45 && bestL ? rate / bestL : 0;
+  }
+  async function spStart(){
+    if(sp.rec) return spStop();
+    const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let stream;
+    try{ stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } }); }
+    catch(e){ kgUndoToast('Mikrofon nicht erlaubt. iPhone: Einstellungen → Safari → Mikrofon.'); return; }
+    const ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume().catch(()=>{});
+    const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 2048; src.connect(an);
+    const rec = sp.rec = { stream, ac, an, frames:[], t0:performance.now(), final:'', interim:'', chunks:[], sr:null, stop:false };
+    try{ rec.mr = new MediaRecorder(stream); rec.mr.ondataavailable = e=>{ if(e.data.size) rec.chunks.push(e.data); }; rec.mr.start(); }catch(e){}
+    if(SRC){
+      const startSR = ()=>{ const r = new SRC(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = true; rec.sr = r;
+        r.onresult = ev=>{ let it = ''; for(let i = ev.resultIndex; i < ev.results.length; i++){ const t = ev.results[i][0].transcript; if(ev.results[i].isFinal) rec.final += (rec.final ? ' ' : '') + t.trim(); else it += t; } rec.interim = it; const lv = document.getElementById('spLive'); if(lv) lv.textContent = (rec.final + ' ' + it).trim(); };
+        r.onend = ()=>{ if(!rec.stop && sp.rec === rec){ try{ startSR(); }catch(e){} } else if(rec.srDone) rec.srDone(); };
+        try{ r.start(); }catch(e){} };
+      startSR();
+    }
+    const wrap = document.querySelector('.sp-rec-wrap');
+    wrap.innerHTML = `<button type="button" class="sp-rec on" id="spRec" aria-label="Aufnahme stoppen"><i></i></button><div class="sp-rec-lbl"><b id="spTime">0:00</b> · Tippen zum Beenden</div><div class="sp-meter"><i id="spLvl"></i></div><div class="sp-live" id="spLive">${SRC ? '' : 'Spracherkennung wird in diesem Browser nicht unterstützt. Messwerte zu Stimme und Pausen gibt es trotzdem.'}</div>`;
+    wrap.querySelector('#spRec').onclick = spStop;
+    const buf = new Float32Array(an.fftSize);
+    const tick = ()=>{
+      if(sp.rec !== rec || rec.stop) return;
+      an.getFloatTimeDomainData(buf);
+      let s = 0; for(let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; const rms = Math.sqrt(s / buf.length);
+      rec.frames.push({ t:(performance.now() - rec.t0) / 1000, rms, f0: spPitch(buf, ac.sampleRate) });
+      const lv = document.getElementById('spLvl'); if(lv) lv.style.width = Math.min(100, rms * 900) + '%';
+      const tm = document.getElementById('spTime'); if(tm){ const sec = Math.floor((performance.now() - rec.t0) / 1000); tm.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+      if((performance.now() - rec.t0) > 300000){ spStop(); return; }   // max. 5 Minuten
+      rec.raf = setTimeout(tick, 40);
+    };
+    tick();
+  }
+  async function spStop(){
+    const rec = sp.rec; if(!rec || rec.stop) return; rec.stop = true;
+    clearTimeout(rec.raf);
+    const dur = (performance.now() - rec.t0) / 1000;
+    // auf letzte Spracherkennung warten (max. 1,5 s)
+    if(rec.sr){ await new Promise(res=>{ rec.srDone = res; try{ rec.sr.stop(); }catch(e){ res(); } setTimeout(res, 1500); }); }
+    let audioUrl = null;
+    if(rec.mr && rec.mr.state !== 'inactive'){ await new Promise(res=>{ rec.mr.onstop = res; rec.mr.stop(); setTimeout(res, 800); }); }
+    if(rec.chunks.length) audioUrl = URL.createObjectURL(new Blob(rec.chunks, { type: rec.chunks[0].type || 'audio/webm' }));
+    rec.stream.getTracks().forEach(t=>t.stop()); rec.ac.close().catch(()=>{});
+    sp.rec = null;
+    const transcript = (rec.final + ' ' + rec.interim).trim();
+    const m = spAnalyze(rec.frames, dur, transcript);
+    renderSprechen();
+    if(dur < 3){ kgUndoToast('Aufnahme zu kurz.'); return; }
+    spShowResult(m, null, null, audioUrl, transcript);
+    const r = document.getElementById('spResult'); if(r) r.scrollIntoView({ behavior:'smooth', block:'start' });
+    spFeedback(m, transcript, audioUrl);
+  }
+  function spAnalyze(frames, dur, transcript){
+    const m = { dauer: Math.round(dur) };
+    // Rauschpegel aus den leisesten 15 % schätzen, Sprache = deutlich darüber
+    const rs = frames.map(f=>f.rms).sort((a, b)=>a - b);
+    const floor = rs[Math.floor(rs.length * .15)] || 0.003;
+    const thr = Math.max(0.012, floor * 3.2);
+    const voiced = frames.map(f=>f.rms > thr);
+    // Segmente (Sprechen) und Pausen; kurze Lücken < 0,25 s gehören zum Wort
+    const segs = []; let cur = null;
+    frames.forEach((f, i)=>{ if(voiced[i]){ if(cur && f.t - cur.end < 0.25) cur.end = f.t; else { cur = { start:f.t, end:f.t, idx:[] }; segs.push(cur); } cur.idx.push(i); } });
+    const speak = segs.reduce((a, s)=>a + (s.end - s.start + .04), 0);
+    m.sprechzeit = +speak.toFixed(1);
+    const pauses = []; for(let i = 1; i < segs.length; i++){ const p = segs[i].start - segs[i - 1].end; if(p >= 0.5) pauses.push(p); }
+    m.pausen = pauses.length; m.pausenLang = pauses.filter(p=>p >= 2).length; m.pauseMax = pauses.length ? +Math.max(...pauses).toFixed(1) : 0;
+    m.pausenProMin = speak ? +(pauses.length / (dur / 60)).toFixed(1) : 0;
+    // Tonhöhe: Median und Spanne (10. bis 90. Perzentil) in Halbtönen
+    const f0 = frames.filter((f, i)=>voiced[i] && f.f0).map(f=>f.f0).sort((a, b)=>a - b);
+    if(f0.length > 10){ const q = p=>f0[Math.floor((f0.length - 1) * p)]; m.pitchMedian = Math.round(q(.5)); m.pitchRange = +(12 * Math.log2(q(.9) / q(.1))).toFixed(1); }
+    // Lautstärke: Dynamik in dB und Abfall am Ende längerer Phrasen
+    const db = frames.filter((f, i)=>voiced[i]).map(f=>20 * Math.log10(f.rms)).sort((a, b)=>a - b);
+    if(db.length > 10) m.dynamik = +(db[Math.floor(db.length * .9)] - db[Math.floor(db.length * .1)]).toFixed(1);
+    const drops = segs.filter(s=>s.end - s.start > 0.8).map(s=>{ const v = s.idx.map(i=>20 * Math.log10(frames[i].rms)); const k = Math.floor(v.length * .75);
+      const a = v.slice(0, k).reduce((x, y)=>x + y, 0) / k, b = v.slice(k).reduce((x, y)=>x + y, 0) / (v.length - k); return a - b; });
+    if(drops.length) m.endDrop = +(drops.reduce((a, b)=>a + b, 0) / drops.length).toFixed(1);
+    // Text-Auswertung
+    const w = spWords(transcript); m.woerter = w.length;
+    if(w.length){
+      m.wpm = Math.round(w.length / (dur / 60)); m.artikulationsRate = speak ? Math.round(w.length / (speak / 60)) : null;
+      const fl = {}; w.forEach(x=>{ if(SP_FILLERS.includes(x)) fl[x] = (fl[x] || 0) + 1; });
+      // „ja“, „genau“, „also“ nur zählen, wenn gehäuft (sonst normale Wörter)
+      ['ja', 'genau', 'also', 'eigentlich'].forEach(k=>{ if((fl[k] || 0) < 2) delete fl[k]; });
+      m.fuellwoerter = fl; m.fillerCount = Object.values(fl).reduce((a, b)=>a + b, 0); m.fillerPerMin = +(m.fillerCount / (dur / 60)).toFixed(1);
+      let rep = 0; const reps = []; for(let i = 1; i < w.length; i++) if(w[i] === w[i - 1] && w[i].length > 1){ rep++; reps.push(w[i]); }
+      m.repeats = rep; m.repeatWords = reps.slice(0, 8);
+    }
+    if(sp.typ === 'lesen' || sp.typ === 'zunge'){
+      const tw = spWords(spText());
+      if(tw.length && w.length){
+        // längste gemeinsame Teilfolge -> welche Wörter fehlen oder falsch erkannt wurden
+        const n = tw.length, k = w.length, L = Array.from({ length:n + 1 }, ()=>new Uint16Array(k + 1));
+        for(let i = n - 1; i >= 0; i--) for(let j = k - 1; j >= 0; j--) L[i][j] = tw[i] === w[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+        const miss = []; let i = 0, j = 0; while(i < n && j < k){ if(tw[i] === w[j]){ i++; j++; } else if(L[i + 1][j] >= L[i][j + 1]){ miss.push(tw[i]); i++; } else j++; }
+        while(i < n) miss.push(tw[i++]);
+        m.genauigkeit = Math.round(L[0][0] / n * 100); m.unklar = [...new Set(miss)].slice(0, 12);
+      }
+    }
+    return m;
+  }
+  const spDe = v=>String(v).replace('.', ',');
+  function spTile(v, label, cls, sub){ return `<div class="sp-tile ${cls || ''}"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
+  function spShowResult(m, feedback, scores, audioUrl, transcript){
+    const el = document.getElementById('spResult'); if(!el) return;
+    const tRange = sp.typ === 'lesen' || sp.typ === 'zunge' ? [120, 160] : [110, 150];
+    const wCls = !m.wpm ? '' : m.wpm < tRange[0] - 15 || m.wpm > tRange[1] + 15 ? 'bad' : m.wpm < tRange[0] || m.wpm > tRange[1] ? 'mid' : 'good';
+    const pCls = m.pitchRange == null ? '' : m.pitchRange < 4 ? 'bad' : m.pitchRange < 6 ? 'mid' : 'good';
+    const fCls = m.fillerPerMin == null ? '' : m.fillerPerMin > 5 ? 'bad' : m.fillerPerMin > 2 ? 'mid' : 'good';
+    const dCls = m.endDrop == null ? '' : m.endDrop > 7 ? 'bad' : m.endDrop > 4 ? 'mid' : 'good';
+    const sc = scores && scores.length === 5 ? scores : null;
+    el.innerHTML = `<div class="card sp-res">
+      ${sc ? `<div class="sp-scores">${['Tempo', 'Deutlichkeit', 'Betonung', 'Flüssigkeit', 'Stimme'].map((n, i)=>`<div><b>${sc[i]}</b><span>${n}</span><i style="--p:${sc[i] * 10}%"></i></div>`).join('')}</div>` : ''}
+      <div class="sp-tiles">
+        ${spTile(m.wpm || '–', 'Wörter/Min.', wCls, 'Ziel ' + tRange[0] + '–' + tRange[1])}
+        ${m.genauigkeit != null ? spTile(m.genauigkeit + ' %', 'Genauigkeit', m.genauigkeit >= 95 ? 'good' : m.genauigkeit >= 85 ? 'mid' : 'bad', 'vom Text erkannt') : spTile(m.fillerPerMin != null ? spDe(m.fillerPerMin) : '–', 'Füllwörter/Min.', fCls, m.fillerCount ? Object.entries(m.fuellwoerter).map(([k, v])=>k + ' ' + v + '×').join(', ') : 'Ziel unter 2')}
+        ${spTile(m.pitchRange != null ? spDe(m.pitchRange) + ' HT' : '–', 'Tonhöhen-Spanne', pCls, m.pitchRange != null ? (m.pitchRange < 4 ? 'eher monoton' : m.pitchRange < 6 ? 'ok, mehr geht' : 'lebendig') : '')}
+        ${spTile(m.pausen, 'Pausen', '', m.pauseMax ? 'längste ' + String(m.pauseMax).replace('.', ',') + ' s' : '')}
+        ${spTile(m.endDrop != null ? String(m.endDrop).replace('.', ',') + ' dB' : '–', 'Leiser am Satzende', dCls, 'Ziel unter 4')}
+        ${spTile(m.repeats != null ? m.repeats : '–', 'Doppelt gesagt', m.repeats > 2 ? 'bad' : m.repeats ? 'mid' : 'good', m.repeatWords && m.repeatWords.length ? m.repeatWords.join(', ') : 'z. B. „ich ich“')}
+      </div>
+      ${m.unklar && m.unklar.length ? `<div class="sp-unklar"><b>Nicht oder anders erkannt:</b> ${m.unklar.map(escapeHtml).join(', ')}</div>` : ''}
+      ${audioUrl ? `<audio controls src="${audioUrl}" class="sp-audio"></audio>` : ''}
+      ${transcript ? `<details class="sp-trans"><summary>Was die Spracherkennung verstanden hat</summary><div>${escapeHtml(transcript)}</div></details>` : ''}
+      <div class="sp-fb" id="spFb">${feedback ? renderSimpleMarkdown(feedback) : '<div class="loading">Der Logopäde hört sich das an ...</div>'}</div>
+      <button type="button" class="primary" id="spAgain" style="width:100%;margin-top:14px;">🎙️ Nochmal</button>
+    </div>`;
+    el.querySelector('#spAgain').onclick = ()=>{ el.innerHTML = ''; spStart(); };
+  }
+  async function spFeedback(m, transcript, audioUrl){
+    const T = SP_TYPES[sp.typ];
+    const prev = (sp.sessions || []).slice(0, 5).map(s=>`${s.datum.slice(0, 10)} ${s.typ}: ${Math.round(s.m.wpm || 0)} Wörter/Min., Spanne ${s.m.pitchRange || '?'} HT, Füllwörter/Min. ${s.m.fillerPerMin ?? '?'}, Noten ${s.scores.join('/')}`).join('\n');
+    const prompt = `Du bist ein erfahrener Logopäde und Sprechtrainer. Dominic (31, Agenturinhaber, macht Sales Calls) trainiert sein Sprechen: Artikulation, Aussprache, Betonung, Tempo, Flüssigkeit (auch Hänger und Stottern) und Stimme.
+
+Übung: ${T.name}
+${sp.typ === 'lesen' || sp.typ === 'zunge' ? 'Vorgegebener Text' : 'Thema'}: "${spText()}"
+
+Messwerte aus der Aufnahme (automatisch, Browser):
+${JSON.stringify(m)}
+Erklärung: wpm = Wörter pro Minute gesamt, artikulationsRate = Wörter pro Minute reine Sprechzeit, pitchRange = Tonhöhen-Spanne in Halbtönen (unter 4 monoton, 6 bis 12 lebendig), pitchMedian in Hz, dynamik = Lautstärke-Spanne in dB, endDrop = wie viel dB er am Ende von Phrasen leiser wird, pausen = Pausen ab 0,5 s, repeats = direkt wiederholte Wörter, genauigkeit = Anteil der Textwörter, die die Spracherkennung erkannt hat (niedrig heißt oft undeutlich), unklar = Wörter, die nicht erkannt wurden.
+
+Transkript der Spracherkennung (Achtung: Füllwörter wie „äh“ und kleine Fehler filtert die Erkennung oft heraus):
+"${transcript || '(keins)'}"
+${prev ? '\nLetzte Übungen zum Vergleich:\n' + prev : ''}
+
+Gib Feedback wie ein guter Logopäde: kurz, konkret, ermutigend, ehrlich. Aufbau:
+**Das war gut:** 1 bis 2 Punkte.
+**Daran arbeiten:** 2 bis 3 Punkte, jeweils mit dem Grund aus den Messwerten oder dem Transkript.
+**Übung für das nächste Mal:** eine konkrete Technik (z. B. Korken-Übung, Pausen markieren, Betonungswort pro Satz, Atemübung, langsames Silbensprechen bei Hängern) mit kurzer Anleitung.
+${prev ? 'Sag in einem Satz, was sich zu den letzten Übungen verbessert oder verschlechtert hat.' : ''}
+Bewerte nichts, was man aus den Daten nicht wissen kann. Deutsch, du-Form, einfache Markdown-Formatierung.
+Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,Stimme jeweils 1 bis 10, z. B. NOTEN: 7,6,5,8,6`;
+    let fb = '', scores = [];
+    try{ fb = await callClaudeCoach(prompt); }
+    catch(e){ const f = document.getElementById('spFb'); if(f) f.innerHTML = '<div class="msg-err">⚠️ ' + escapeHtml(e.message) + '</div>'; return; }
+    const nm = fb.match(/\n?\**NOTEN:?\**\s*((?:\d{1,2}\s*,\s*){4}\d{1,2})\s*$/i);
+    if(nm){ scores = nm[1].split(',').map(x=>Math.max(1, Math.min(10, +x.trim()))); fb = fb.slice(0, nm.index).trim(); }
+    m.score = scores.length ? +(scores.reduce((a, b)=>a + b, 0) / scores.length).toFixed(1) : null;
+    spShowResult(m, fb, scores, audioUrl, transcript);
+    const fields = { 'Datum':new Date().toISOString(), 'Typ':sp.typ, 'Text':spText(), 'Transkript':transcript, 'Metriken':JSON.stringify(m), 'Feedback':fb, 'Scores':scores.join(',') };
+    try{
+      const id = await airtableCreate(TABLE_SPRECHEN, fields, ROUTINEN_BASE_ID); cacheDrop(TABLE_SPRECHEN, ROUTINEN_BASE_ID);
+      (sp.sessions = sp.sessions || []).unshift({ id, datum:fields['Datum'], typ:sp.typ, text:fields['Text'], transkript:transcript, feedback:fb, m, scores });
+      awardXP('sprechen:' + todayStr() + ':' + id, 'Sprechtraining', 10);
+      const h = document.querySelector('#panelSprechen .sp-trends'); if(h || sp.sessions.length === 1){ const res = document.getElementById('spResult').innerHTML; renderSprechen(); document.getElementById('spResult').innerHTML = res; const again = document.getElementById('spAgain'); if(again) again.onclick = ()=>{ document.getElementById('spResult').innerHTML = ''; spStart(); }; }
+    }catch(e){}
+  }
+
   // Tabs beim Öffnen laden + Startseite
   const _switchTabOrig = switchTab;
   switchTab = function(key){
@@ -11993,6 +12343,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(key === 'upwork'){ renderUpwork(); renderUpJobs(); }
     if(key === 'crm') crmLoad();
     if(key === 'reisen') reiseOpen();
+    if(key === 'sprechen') spOpen();
     curTab = key; try{ sessionStorage.setItem('kg_tab', key); }catch(e){}
     showSwipeHints(key);
   };
