@@ -4006,6 +4006,7 @@
     const inR = d=>d && d >= from && d <= t;
     const tryAdd = fn=>{ try{ fn(); }catch(e){} };
     L.push(`## Daten aus der App (letzte ${nDays} Tage, ${from} bis ${t})`);
+    L.push('WICHTIG: Diese Daten sind unvollständig. Dominic trägt nicht alles in die App ein und vergisst oft, Dailys abzuhaken. Unten steht deshalb nur, was erfasst wurde. Was fehlt, ist nicht erfasst, nicht „nicht gemacht“.');
     tryAdd(()=>{
       const dq = new Set(xpEntries.filter(e=>e.key.startsWith('dq:') && inR(e.key.slice(3))).map(e=>e.key)).size;
       const st = dailyStreakInfo();
@@ -4016,12 +4017,13 @@
           if(e.key.startsWith('prio:' + p.id + ':') || lc(String(e.aktion).replace(/^(Daily|Priorität):\s*/, '')) === lc(p.titel)) days.add(d); });
         if(inR(p.erledigtAm)) days.add(p.erledigtAm);
         per[p.titel] = Math.min(days.size, nDays); });
+      // Nur Erledigtes weitergeben, keine Quoten und keine ✗: fehlende Haken heißen oft nur „nicht abgehakt“
       if(nDays === 1){
         const done = prioCache.filter(p=>xpEntries.some(e=>e.key === 'prio:' + p.id + ':' + t) || p.erledigtAm === t);
-        L.push(`- Dailys am ${t}: ${done.length} von ${prioCache.length} erledigt${prioCache.length ? ' (' + prioCache.map(p=>p.titel + (done.includes(p) ? ' ✓' : ' ✗')).join(', ') + ')' : ''}. Streak aktuell ${st.cur}, Rekord ${Math.max(st.best, st.cur)}.`);
+        if(done.length) L.push(`- Dailys abgehakt am ${t}: ${done.map(p=>p.titel).join(', ')}.`);
       } else {
-        L.push(`- Dailys: an ${dq} von ${nDays} Tagen alle ${prioCache.length} erledigt (Daily Quest). Streak aktuell ${st.cur}, Rekord ${Math.max(st.best, st.cur)}.`);
-        if(prioCache.length) L.push('- Dailys einzeln (an wie vielen Tagen erledigt): ' + Object.entries(per).map(([k,v])=>`${k} ${v}/${nDays}`).join(', '));
+        const hit = Object.entries(per).filter(([, v])=>v > 0);
+        if(hit.length) L.push('- Dailys abgehakt (an so vielen Tagen): ' + hit.map(([k,v])=>`${k} ${v}×`).join(', ') + (st.cur > 1 ? `. Aktuelle Streak ${st.cur} Tage.` : '.'));
       }
     });
     // Fokusaufgabe bewusst nicht im Coaching-Bericht (Wunsch)
@@ -4040,15 +4042,15 @@
       L.push(`- NoFap: aktuell ${cur ? nofapDays(cur) : 0} bestätigte Tage, ${rel.length} Rückfälle im Zeitraum${rel.length ? ' (Auslöser: ' + rel.map(r=>r.ausloeser).filter(Boolean).join(' / ') + ')' : ''}.`);
     });
     tryAdd(()=>{
+      // Nur erledigte Aufgaben; offene Aufgaben gehen bewusst nicht ans Coaching (viele haben gerade keine Priorität)
       const done = aufgabenCache.filter(x=>inR(x.erledigtAm));
-      const openA = aufgabenCache.filter(x=>!x.erledigtAm && x.prio === 'A');
-      L.push(`- Aufgaben: ${done.length} erledigt${done.length ? ' (' + done.slice(0, 12).map(x=>x.titel).join('; ') + ')' : ''}. Offen mit Prio A: ${openA.length}${openA.length ? ' (' + openA.slice(0, 8).map(x=>x.titel).join('; ') + ')' : ''}.`);
+      if(done.length) L.push(`- Aufgaben erledigt: ${done.length} (${done.slice(0, 12).map(x=>x.titel).join('; ')}).`);
     });
     tryAdd(()=>{
       const xp = xpEntries.filter(e=>inR(e.datum)).reduce((s,e)=>s + (e.xp || 0), 0);
       L.push(`- XP im Zeitraum: ${xp}. Level ${xpLevelInfo(xpTotal()).level}.`);
     });
-    L.push('Beziehe diese Zahlen konkret ein: Was zeigt sich bei Training, Dailys und NoFap? Wo passt das Verhalten zu den Zielen, wo nicht?');
+    L.push('So gehst du mit diesen Daten um: Würdige, was erfasst ist. Kritisiere NICHT, dass Dailys, Aufgaben oder Training fehlen oder zu wenig sind, und rechne keine Quoten aus. Schließe aus fehlenden Einträgen nichts. Kritik oder Nachfragen nur zu dem, was Dominic selbst in Journal oder Reflexion als Problem anspricht.');
     return L.join('\n');
   }
 
@@ -4111,7 +4113,7 @@
     }
     { const pr = getPeriodRange(tf, getReflectionDate()); lines.push(kongrowStatsText({ Tag:1, Woche:7, Monat:30, Quartal:91, Jahr:365, '5 Jahre':365 }[tf] || 7, dayStr(new Date(pr.end - 1)))); }
     lines.push('');
-    lines.push('Gib eine ehrliche Einschätzung, benenne Muster und würdige Fortschritte. Verlass dich bei Zahlen (Dailys, Training usw.) nur auf die App-Daten oben. Keine Glaubenssätze und kein The Work. Schließe deine Antwort danach mit genau diesem Abschnitt ab, wortwörtlich mit dieser Überschrift, und nichts danach:');
+    lines.push('Gib eine ehrliche Einschätzung, benenne Muster und würdige Fortschritte. Stütze dich vor allem auf das, was Dominic selbst geschrieben hat (Ziele, Journal, Reflexion). Die App-Daten sind nur Ergänzung und unvollständig: keine Vorwürfe wegen fehlender Dailys oder offener Aufgaben. Keine Glaubenssätze und kein The Work. Schließe deine Antwort danach mit genau diesem Abschnitt ab, wortwörtlich mit dieser Überschrift, und nichts danach:');
     lines.push('');
     lines.push('## Impulsfragen');
     lines.push('1. ...');
