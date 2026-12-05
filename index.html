@@ -1937,6 +1937,9 @@
 .sp-kat summary small{ margin-left:auto; color:var(--ink-soft); font-size:12px; white-space:nowrap; }
 .sp-kat div{ font-size:13.5px; line-height:1.55; color:var(--ink-soft); margin-top:6px; }
 .sp-kat div span{ display:block; font-size:12px; margin-top:4px; color:var(--forest); }
+.sp-ziel textarea{ min-height:70px; }
+.sp-plan-u.ziel{ background:rgba(245,185,66,.08); border:1px solid rgba(245,185,66,.25); }
+.sp-plan-u em{ display:block; font-style:normal; font-size:11px; font-weight:700; letter-spacing:.06em; color:#f5b942; margin-bottom:3px; }
 </style>
 </head>
 <body>
@@ -12153,7 +12156,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const plan = sp.sessions.find(x=>x.typ === 'plan');
     if(plan){ try{ sp.plan = Object.assign(JSON.parse(plan.feedback), { id:plan.id, datum:plan.datum }); }catch(e){} }
     sp.progDays = new Set(sp.sessions.filter(x=>x.typ === 'programm').map(x=>x.text || x.datum.slice(0, 10)));
-    sp.sessions = sp.sessions.filter(x=>x.typ !== 'plan' && x.typ !== 'programm');
+    const fk = sp.sessions.find(x=>x.typ === 'fokus'); sp.ziel = fk ? { id:fk.id, text:fk.text } : { id:'', text:'' };
+    sp.sessions = sp.sessions.filter(x=>x.typ !== 'plan' && x.typ !== 'programm' && x.typ !== 'fokus');
     return sp.sessions;
   }
   function spOpen(){
@@ -12202,6 +12206,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     { b:'Stimme', a:['Stimme'], t:'Strohhalm-Phonation', d:'3 Min.', x:'Durch einen Strohhalm summen, erst auf einem Ton, dann gleitend hoch und runter, dann ein Kinderlied. Optional in ein halb volles Wasserglas blubbern. Gut untersuchte Stimmübung für eine leichtere, kräftigere Stimme.' },
     { b:'Stimme', a:['Stimme','Flüssigkeit'], t:'Weicher Stimmeinsatz', d:'2 Min.', x:'Wörter mit Vokal am Anfang (Abend, Ende, immer, Oma) ganz weich beginnen, mit einem Hauch „h“ davor, ohne harten Knacklaut. Danach das „h“ weglassen, aber den weichen Beginn halten.' },
     { b:'Stimme', a:['Stimme','Tempo'], t:'Locker aufzählen', d:'1 Min.', x:'Wochentage, Monate oder Zahlen locker und entspannt aufzählen, in der bequemen mittleren Stimmlage. Nicht pressen, nicht hoch rutschen.' },
+    { b:'Stimme', a:['Stimme'], t:'Brustresonanz spüren', d:'2 Min.', x:'Hand flach aufs Brustbein, auf „mmm“ und dann „mo – ma – mu“ in bequemer, eher tiefer Lage summen, bis du die Vibration im Brustkorb spürst. Dann kurze Sätze mit diesem Gefühl sprechen. Gibt der Stimme mehr Volumen und Tiefe, ohne zu drücken.' },
+    { b:'Stimme', a:['Stimme','Betonung'], t:'Stimmlage gesund absenken', d:'3 Min.', x:'Nicht künstlich tief drücken, das belastet die Stimmlippen. Stattdessen: Kehlkopf entspannt lassen (vorher gähnen), aus der Indifferenzlage vom Summen heraus sprechen und Sätze am Ende mit der Melodie fallen lassen statt nach oben zu gehen. Mehrmals täglich kurze Sätze so sprechen, bis es sich normal anfühlt. Wenn es kratzt oder drückt: höher und lockerer.' },
     { b:'Stimme', a:['Stimme','Betonung'], t:'Im Stehen und mit Gesten', d:'laufend', x:'Wichtige Gespräche im Stehen führen oder auf dem vorderen Stuhldrittel sitzen, Brustbein aufgerichtet, mit Gesten. Stimme und Satzmelodie werden dadurch lebendiger.' },
     // Artikulation
     { b:'Artikulation', a:['Deutlichkeit','Laute'], t:'Korken-Übung', d:'3–5 Min.', x:'Korken 3 bis 5 mm zwischen die Schneidezähne, einen Text so deutlich wie möglich laut lesen. Dann denselben Text ohne Korken. Maximal 3 bis 5 Minuten am Stück, täglich über 2 Wochen. Ersatz: kleiner Finger oder Stift.' },
@@ -12289,7 +12295,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
   function spProfileHtml(){
     const list = sp.sessions || []; const P = spProfile(list), Pp = spProfile(list.slice(5));
     const ph = spPhonemes();
-    if(!P) return `<div class="card sp-prof"><div class="sp-label">Dein Sprechprofil</div><div class="hint" style="margin:4px 0 0;">Nach der ersten Übung siehst du hier dein Sternendiagramm: wo du stark bist und wo du trainieren solltest.</div><button type="button" class="aufg-link" id="spKatBtn" style="margin-top:10px;">📚 Alle ${SP_KATALOG.length} Übungen ansehen</button></div>`;
+    if(!P) return `<div class="card sp-prof"><div class="sp-label">Dein Sprechprofil</div><div class="hint" style="margin:4px 0 0;">Nach der ersten Übung siehst du hier dein Sternendiagramm: wo du stark bist und wo du trainieren solltest.</div>${spZielHtml()}<button type="button" class="aufg-link" id="spKatBtn" style="margin-top:10px;">📚 Alle ${SP_KATALOG.length} Übungen ansehen</button></div>`;
     const weakest = SP_AXES.map((a, i)=>[a, P.v[i]]).filter(x=>x[1] != null).sort((a, b)=>a[1] - b[1]).slice(0, 2);
     const pl = sp.plan;
     return `<div class="card sp-prof">
@@ -12297,16 +12303,40 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
       ${spRadar(P.v, Pp ? Pp.v : null)}
       <div class="sp-focus">Größter Hebel: <b>${weakest.map(x=>x[0]).join('</b> und <b>')}</b></div>
       ${ph.length ? `<div class="sp-label" style="margin-top:16px;">Schwächste Laute</div><div class="sp-phl">${ph.map(x=>`<div><span class="sp-ph">${escapeHtml(x.p)}</span><b class="${x.avg < 70 ? 'bad' : x.avg < 82 ? 'mid' : 'good'}">${x.avg}</b>${spSpark(x.series)}</div>`).join('')}</div>` : ''}
+      ${spZielHtml()}
       <div class="sp-label" style="margin-top:16px;">Dein Trainingsplan</div>
       ${pl ? `<div class="sp-plan">
           <div class="sp-plan-fokus">🎯 ${escapeHtml(pl.fokus || '')}</div>
-          ${(pl.uebungen || []).map(u=>`<div class="sp-plan-u"><b>${escapeHtml(u.titel || '')}</b>${u.dauer ? `<small>${escapeHtml(u.dauer)}</small>` : ''}<div>${escapeHtml(u.anleitung || '')}</div></div>`).join('')}
+          ${(pl.uebungen || []).map(u=>`<div class="sp-plan-u${u.ziel ? ' ziel' : ''}">${u.ziel ? '<em>🎯 Dein Ziel</em>' : ''}<b>${escapeHtml(u.titel || '')}</b>${u.dauer ? `<small>${escapeHtml(u.dauer)}</small>` : ''}<div>${escapeHtml(u.anleitung || '')}</div></div>`).join('')}
           <div class="hint" style="margin:8px 0 0;">Erstellt am ${new Date(pl.datum).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })} · fließt automatisch ins Tagesprogramm</div>
         </div>` : '<div class="hint" style="margin:4px 0 0;">Noch kein Plan. Die KI stellt dir Übungen genau für deine schwächsten Bereiche zusammen.</div>'}
       <button type="button" class="ghost" id="spPlanBtn" style="width:100%;margin-top:10px;">✦ ${pl ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}</button>
       <button type="button" class="aufg-link" id="spKatBtn" style="margin-top:10px;">📚 Alle ${SP_KATALOG.length} Übungen ansehen</button>
     </div>`;
   }
+  function spZielHtml(){
+    const z = (sp.ziel && sp.ziel.text) || '';
+    return `<div class="sp-label" style="margin-top:16px;">Dein eigener Fokus</div>
+      <div class="sp-ziel">
+        <textarea id="spZielTa" placeholder="z. B. Ich möchte dauerhaft in einer tieferen Stimmlage sprechen. Oder: Ich will bei Sales Calls ruhiger und sicherer klingen.">${escapeHtml(z)}</textarea>
+        <div class="nav-row" style="margin-top:8px;"><span class="hint" style="margin:0;">Fließt in Plan, Feedback und Tagesprogramm ein.</span><button type="button" class="ghost" id="spZielSave">Speichern</button></div>
+      </div>`;
+  }
+  async function spZielSave(btn){
+    const ta = document.getElementById('spZielTa'); if(!ta || btn.disabled) return;
+    const text = ta.value.trim(); btn.disabled = true; btn.textContent = 'Speichere ...';
+    try{
+      const fields = { 'Datum':new Date().toISOString(), 'Typ':'fokus', 'Text':text };
+      if(sp.ziel && sp.ziel.id) await airtableFetch(TABLE_SPRECHEN + '/' + sp.ziel.id, { method:'PATCH', body: JSON.stringify({ fields }) }, ROUTINEN_BASE_ID);
+      else sp.ziel = { id: await airtableCreate(TABLE_SPRECHEN, fields, ROUTINEN_BASE_ID) };
+      sp.ziel.text = text; cacheDrop(TABLE_SPRECHEN, ROUTINEN_BASE_ID);
+      btn.disabled = false; btn.textContent = 'Speichern';
+      if(text && confirmPlanFor(text)) spMakePlan(document.getElementById('spPlanBtn'));
+      else kgUndoToast('Fokus gespeichert ✓');
+    }catch(e){ btn.disabled = false; btn.textContent = 'Speichern'; kgUndoToast('Speichern fehlgeschlagen'); }
+  }
+  // Nach neuem Fokus direkt den Plan anpassen (ohne Dialog: Plan wird neu erstellt, alter wird ersetzt)
+  function confirmPlanFor(text){ kgUndoToast('Fokus gespeichert ✓ · Plan wird angepasst'); return true; }
   function spWeakSummary(){
     const P = spProfile(sp.sessions || []); const ph = spPhonemes();
     const parts = [];
@@ -12315,15 +12345,18 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const w = spWeakness(); if(w) parts.push('Auffällig: ' + w);
     const lastFb = (sp.sessions || []).slice(0, 3).map(x=>(x.feedback || '').split('**Daran arbeiten:**')[1] || '').map(x=>x.split('**')[0].trim()).filter(Boolean).join(' | ');
     if(lastFb) parts.push('Letzte Hinweise vom Logopäden: ' + lastFb.slice(0, 900));
+    const pm = (sp.sessions || []).filter(x=>x.m.pitchMedian).slice(0, 5).map(x=>x.m.pitchMedian);
+    if(pm.length) parts.push('Mittlere Stimmlage der letzten Übungen (Hz): ' + pm.join(', '));
     return parts.join('\n');
   }
   async function spMakePlan(btn){
     if(btn){ if(btn.disabled) return; btn.disabled = true; btn.textContent = '✦ Die KI stellt deinen Plan zusammen ...'; }
     const info = spWeakSummary();
     const prompt = 'Du bist Logopäde und Sprechtrainer für Dominic (31, Agenturinhaber, Sales Calls). Hier ist seine aktuelle Analyse:\n' + (info || 'Noch keine Daten, erstelle einen ausgewogenen Einstiegsplan.') +
+      (sp.ziel && sp.ziel.text ? '\n\nSein EIGENER FOKUS (selbst gewählt, unbedingt berücksichtigen): "' + sp.ziel.text + '"\nRichte einen Teil des Plans gezielt daran aus: mindestens 1 bis 2 der Übungen dienen diesem Ziel (markiere sie mit "ziel": true), und der Satz in "fokus" erwähnt es. Achte auf gesunde Technik, z. B. Stimme nie künstlich nach unten drücken.' : '') +
       '\n\nErstelle einen Trainingsplan, der GENAU seine schwächsten Punkte verbessert. Antworte NUR mit JSON in diesem Format:\n' +
-      '{"fokus":"ein Satz, worauf er sich die nächsten Tage konzentriert","uebungen":[{"titel":"kurzer Name","dauer":"z. B. 2 Min.","anleitung":"2 bis 3 Sätze, wie genau"}],"zungenbrecher":"ein deutscher Zungenbrecher, der seine schwachen Laute trainiert","text_lesen":"ein Vorlesetext mit 4 bis 6 Sätzen, der seine schwachen Laute und Betonung gezielt trainiert","thema_frei":"ein Thema zum freien Sprechen für 60 Sekunden, passend zu seinem Alltag"}\n' +
-      'Genau 3 Übungen. Wähle sie aus diesem Übungskatalog (Titel genau übernehmen) und passe die Anleitung konkret an seine Schwächen an, z. B. mit seinen schwachen Lauten oder Beispielwörtern:\n' + spKatalogText() + '\nDeutsch, du-Form.';
+      '{"fokus":"ein Satz, worauf er sich die nächsten Tage konzentriert","uebungen":[{"titel":"kurzer Name","dauer":"z. B. 2 Min.","anleitung":"2 bis 3 Sätze, wie genau","ziel":false}],"zungenbrecher":"ein deutscher Zungenbrecher, der seine schwachen Laute trainiert","text_lesen":"ein Vorlesetext mit 4 bis 6 Sätzen, der seine schwachen Laute und Betonung gezielt trainiert","thema_frei":"ein Thema zum freien Sprechen für 60 Sekunden, passend zu seinem Alltag"}\n' +
+      (sp.ziel && sp.ziel.text ? 'Genau 4 Übungen (davon 1 bis 2 für seinen eigenen Fokus). ' : 'Genau 3 Übungen. ') + 'Wähle sie aus diesem Übungskatalog (Titel genau übernehmen) und passe die Anleitung konkret an seine Schwächen an, z. B. mit seinen schwachen Lauten oder Beispielwörtern:\n' + spKatalogText() + '\nAuch Zungenbrecher, Vorlesetext und Thema dürfen sein eigenes Ziel unterstützen. Deutsch, du-Form.';
     try{
       const r = await callClaudeCoach(prompt); const j = JSON.parse((r.match(/\{[\s\S]*\}/) || [''])[0]);
       const fields = { 'Datum':new Date().toISOString(), 'Typ':'plan', 'Feedback':JSON.stringify(j) };
@@ -12434,6 +12467,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     $('#spProgStop').onclick = ()=>{ sp.prog = null; renderSprechen(); };
     $('#spPlanBtn').onclick = ()=>spMakePlan(el.querySelector('#spPlanBtn'));
     $('#spKatBtn').onclick = openSpKatalog;
+    $('#spZielSave').onclick = ()=>spZielSave(el.querySelector('#spZielSave'));
     $('#spTts').onclick = ()=>spSpeak(el.querySelector('#spTts'), 0);
     $('#spTtsSlow').onclick = ()=>spSpeak(el.querySelector('#spTtsSlow'), -30);
     $('#spWarmDone').onclick = spProgNext;
@@ -12508,6 +12542,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
         <div class="sp-trend"><span>Tempo (Wörter/Min.)</span>${spark('wpm')}<b>${Math.round(s[0].m.wpm || 0) || '–'}</b></div>
         <div class="sp-trend"><span>Tonhöhen-Spanne</span>${spark('pitchRange')}<b>${s[0].m.pitchRange ? spDe(s[0].m.pitchRange.toFixed(1)) + ' HT' : '–'}</b></div>
         <div class="sp-trend"><span>Füllwörter/Min.</span>${spark('fillerPerMin')}<b>${s[0].m.fillerPerMin != null ? spDe(s[0].m.fillerPerMin.toFixed(1)) : '–'}</b></div>
+        <div class="sp-trend"><span>Stimmlage (Hz, tiefer = kleiner)</span>${spark('pitchMedian')}<b>${s[0].m.pitchMedian || '–'}</b></div>
+        <div class="sp-trend"><span>Aussprache (Azure)</span>${(()=>{ const v = last.map(x=>x.m.azure && x.m.azure.scores ? x.m.azure.scores.PronScore : null).filter(x=>x != null); if(v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v), w = 90, h = 26; return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${v.map((y, i)=>`${(i / (v.length - 1) * w).toFixed(1)},${(h - 3 - (mx === mn ? .5 : (y - mn) / (mx - mn)) * (h - 6)).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--forest)" stroke-width="2" stroke-linecap="round"/></svg>`; })()}<b>${s[0].m.azure && s[0].m.azure.scores ? Math.round(s[0].m.azure.scores.PronScore) : '–'}</b></div>
       </div>
       <div class="card" style="padding:4px 16px;">${s.slice(0, 15).map(x=>`<div class="sp-hist-item" data-id="${x.id}"><span>${(SP_TYPES[x.typ] || {}).icon || '🗣️'} ${escapeHtml((SP_TYPES[x.typ] || {}).name || x.typ)}</span><small>${new Date(x.datum).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })}</small><b>${avgSc(x)}</b></div>`).join('')}</div>`;
   }
@@ -12703,7 +12739,7 @@ Erklärung: PronScore gesamt, AccuracyScore = wie genau die Laute getroffen wurd
 "${transcript || '(keins)'}"
 ${prev ? '\nLetzte Übungen zum Vergleich:\n' + prev : ''}
 
-Gib Feedback wie ein guter Logopäde: kurz, konkret, ermutigend, ehrlich. Aufbau:
+${sp.ziel && sp.ziel.text ? 'Sein eigener Fokus: "' + sp.ziel.text + '". Sag in einem Satz, wie diese Aufnahme dazu steht (nutze passende Messwerte, z. B. pitchMedian für die Stimmlage).\n' : ''}Gib Feedback wie ein guter Logopäde: kurz, konkret, ermutigend, ehrlich. Aufbau:
 **Das war gut:** 1 bis 2 Punkte.
 **Daran arbeiten:** 2 bis 3 Punkte, jeweils mit dem Grund aus den Messwerten oder dem Transkript.
 **Übung für das nächste Mal:** eine konkrete Übung aus dem Katalog unten, die zu seinem größten Problem in dieser Aufnahme passt, mit kurzer, auf ihn angepasster Anleitung.
