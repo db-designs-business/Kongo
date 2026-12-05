@@ -12281,7 +12281,9 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     const h = Math.round(m / 60); if(h < 24) return 'vor ' + h + ' Std.';
     return new Date(iso).toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'short' });
   }
-  const ujInTab = (j, t)=>t === 'neu' ? j.status === 'neu' : t === 'gemerkt' ? j.status === 'gemerkt' : t === 'beworben' ? j.status === 'beworben' : (j.status === 'gefiltert' || j.status === 'uebersprungen');
+  // „In Arbeit“: sobald an einem Job etwas passiert ist (Entwurf da, Drafter-Ergebnis, Auftrag läuft), verschwindet er aus „Neu“/„Gemerkt“
+  const ujWorked = j=>(j.status === 'neu' || j.status === 'gemerkt') && (!!(j.draft && j.draft.trim()) || !!j.draft_wait || !!(j.ai && j.ai.state && j.ai.state !== 'skip'));
+  const ujInTab = (j, t)=>t === 'arbeit' ? ujWorked(j) : t === 'neu' ? j.status === 'neu' && !ujWorked(j) : t === 'gemerkt' ? j.status === 'gemerkt' && !ujWorked(j) : t === 'beworben' ? j.status === 'beworben' : (j.status === 'gefiltert' || j.status === 'uebersprungen');
   const ujHome = j=>j.manual ? 'gemerkt' : 'neu';   // wohin ein Job zurückgeht
 
   /* =========================================================
@@ -12544,7 +12546,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
       const open = j.url ? `<a class="uj-btn uj-open" href="${escapeHtml(j.app_url || j.url)}" target="_blank" rel="noopener">${j.app_url ? 'In Upwork ↗' : 'Öffnen ↗'}</a>` : '';
       const ai = j.draft ? `<button type="button" class="uj-btn uj-ai" data-prop="${j.id}">Proposal ✍️</button>`
         : j.url && uj.tab !== 'beworben' ? `<button type="button" class="uj-btn uj-ai" data-ai="${j.id}">${ujDrafterOn() ? 'Entwurf ✦' : 'Claude ✦'}</button>` : '';
-      const acts = (uj.tab === 'neu' || uj.tab === 'gemerkt') ? `${open}${ai}<button type="button" class="uj-btn uj-yes" data-st="beworben" data-id="${j.id}">✓ Beworben</button><button type="button" class="uj-btn uj-x" data-st="uebersprungen" data-id="${j.id}" aria-label="Überspringen">✕</button>`
+      const acts = (uj.tab === 'neu' || uj.tab === 'gemerkt' || uj.tab === 'arbeit') ? `${open}${ai}<button type="button" class="uj-btn uj-yes" data-st="beworben" data-id="${j.id}">✓ Beworben</button><button type="button" class="uj-btn uj-x" data-st="uebersprungen" data-id="${j.id}" aria-label="Überspringen">✕</button>`
         : uj.tab === 'beworben' ? `${open}${crmByJob(j) ? `<button type="button" class="uj-btn uj-yes" data-crm-open="${crmByJob(j).id}">Im CRM ✓</button>` : `<button type="button" class="uj-btn uj-yes" data-crm-lead="${j.id}">Hat geantwortet → Lead</button>`}<button type="button" class="uj-btn" data-st="${ujHome(j)}" data-id="${j.id}">Doch nicht</button>`
         : `${open}${ai}<button type="button" class="uj-btn" data-st="${ujHome(j)}" data-id="${j.id}">Zurückholen</button>`;
       const more = [mo.rest.length ? escapeHtml(mo.rest.join(' · ')) : '', j.skills ? escapeHtml(j.skills) : ''].filter(Boolean);
@@ -12562,11 +12564,12 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
         <div class="uj-actions">${acts}</div>
         <div class="uj-del-row"><button type="button" class="aufg-link" data-del="${j.id}">Job ganz löschen</button></div></div>`;
     };
-    const empty = uj.tab === 'gemerkt' ? 'Noch keine eigenen Jobs. Über „+ Job“ fügst du Links hinzu, die du selbst gefunden hast.' : uj.tab === 'neu' ? 'Keine neuen Jobs. Sobald ein Upwork-Alert in deinem Postfach landet, erscheint er hier und du bekommst eine Push-Nachricht.' : uj.tab === 'beworben' ? 'Noch keine Bewerbungen markiert.' : 'Nichts aussortiert.';
+    const empty = uj.tab === 'arbeit' ? 'Hier landen Jobs, sobald etwas daran passiert ist: Entwurf vom Drafter, dein Input nötig, bitte prüfen oder ein laufender Auftrag.' : uj.tab === 'gemerkt' ? 'Noch keine eigenen Jobs. Über „+ Job“ fügst du Links hinzu, die du selbst gefunden hast.' : uj.tab === 'neu' ? 'Keine neuen Jobs. Sobald ein Upwork-Alert in deinem Postfach landet, erscheint er hier und du bekommst eine Push-Nachricht.' : uj.tab === 'beworben' ? 'Noch keine Bewerbungen markiert.' : 'Nichts aussortiert.';
     el.innerHTML = `
       <div class="uj-bar"><span>${escapeHtml(last)}</span><span class="uj-bar-btns"><button type="button" id="ujAdd">+ Job</button><button type="button" id="ujCheck" ${uj.busy ? 'disabled' : ''}>${uj.busy ? 'Prüfe ...' : 'Jetzt prüfen'}</button></span></div>
       <div class="aufg-tabs uj-tabs" id="ujTabs">
         <button type="button" class="aufg-tab ${uj.tab === 'neu' ? 'active' : ''}" data-t="neu">Neu (${n('neu')})</button>
+        <button type="button" class="aufg-tab ${uj.tab === 'arbeit' ? 'active' : ''}" data-t="arbeit">In Arbeit (${n('arbeit')})</button>
         <button type="button" class="aufg-tab ${uj.tab === 'gemerkt' ? 'active' : ''}" data-t="gemerkt">Gemerkt (${n('gemerkt')})</button>
         <button type="button" class="aufg-tab ${uj.tab === 'beworben' ? 'active' : ''}" data-t="beworben">Beworben (${n('beworben')})</button>
         <button type="button" class="aufg-tab ${uj.tab === 'aus' ? 'active' : ''}" data-t="aus">Aus (${n('aus')})</button>
@@ -12594,7 +12597,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     el.querySelectorAll('[data-reparse]').forEach(b=>b.onclick = ()=>ujReparse(+b.dataset.reparse, b));
     const cb = el.querySelector('#ujCheckRun'); if(cb) cb.onclick = ()=>ujRunCheck(cb);
     const cx = el.querySelector('#ujCheckHide'); if(cx) cx.onclick = ()=>{ try{ localStorage.setItem('kongrow_uj_check_hide', String(uj.selftest.ts)); }catch(e){} renderUpJobs(); };
-    if(uj.tab === 'neu' || uj.tab === 'gemerkt') el.querySelectorAll('.uj-card').forEach(ujSwipe);
+    if(uj.tab === 'neu' || uj.tab === 'gemerkt' || uj.tab === 'arbeit') el.querySelectorAll('.uj-card').forEach(ujSwipe);
     try{ if((uj.tab === 'neu') && el.querySelector('.uj-card') && !localStorage.getItem('kongrow_uj_swipe_hint')){ localStorage.setItem('kongrow_uj_swipe_hint', '1'); setTimeout(()=>kgUndoToast('Tipp: Job nach rechts wischen = Claude schreibt · nach links = überspringen', null, 6000), 800); } }catch(e){}
   }
   // Täglicher Selbsttest (Server): Hinweis oben in der Liste, solange Probleme offen sind
@@ -13106,7 +13109,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     uj.view = 'jobs'; uj.tab = 'neu'; uj.hl = jobId || null;
     try{ await upJobsLoad(true); }catch(e){}
     const j = jobId && uj.jobs.find(x=>x.id === jobId);
-    if(j && !ujInTab(j, 'neu')) uj.tab = j.status === 'beworben' ? 'beworben' : j.status === 'gemerkt' ? 'gemerkt' : 'aus';
+    if(j && !ujInTab(j, 'neu')) uj.tab = ['arbeit', 'gemerkt', 'beworben', 'aus'].find(t=>ujInTab(j, t)) || 'neu';
     if(j) uj.openId[uj.tab] = jobId;
     switchTab('upwork');
     if(jobId) setTimeout(()=>{ const c = document.getElementById('uj_' + jobId); if(c) c.scrollIntoView({ behavior:'smooth', block:'center' }); if(showDraft && j && j.draft) openUjProposal(jobId); }, 200);

@@ -435,6 +435,8 @@ function uw_note(int $uid, array $res): void {
 // Datensparsam: nicht beworbene Jobs nach 14 Tagen löschen, beworbene nach 120 Tagen
 function uw_cleanup(int $uid): void {
   $db = uw_db();
+  // Unbearbeitete Jobs (Neu/Aus, ohne Entwurf, ohne Drafter-Ergebnis außer „übersprungen“, kein laufender Auftrag) nach 2 Tagen entfernen
+  $db->prepare("DELETE FROM upwork_jobs WHERE user_id=? AND status IN ('neu','gefiltert','uebersprungen') AND received < ? AND (draft IS NULL OR draft='') AND (ai_state IS NULL OR ai_state IN ('','skip')) AND (ai_req IS NULL OR ai_req='')")->execute([$uid, gmdate('c', time() - 2 * 86400)]);
   $db->prepare("DELETE FROM upwork_jobs WHERE user_id=? AND status NOT IN ('beworben','gemerkt') AND received < ?")->execute([$uid, gmdate('c', time() - 14 * 86400)]);
   $db->prepare("DELETE FROM upwork_jobs WHERE user_id=? AND status='gemerkt' AND received < ?")->execute([$uid, gmdate('c', time() - 45 * 86400)]);
   $db->prepare("DELETE FROM upwork_jobs WHERE user_id=? AND received < ?")->execute([$uid, gmdate('c', time() - 120 * 86400)]);
