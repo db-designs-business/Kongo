@@ -50,6 +50,20 @@ switch ($action) {
     kg_set($uid, 'azure_speech', ['key' => $key, 'region' => $region]);
     kg_json(['ok' => true, 'configured' => true, 'region' => $region]);
 
+  case 'tts':
+    // Text mit natürlicher deutscher Stimme vorlesen lassen (MP3)
+    $c = sp_cfg($uid); if (!$c) kg_json(['error' => ['message' => 'Aussprache-Analyse ist nicht eingerichtet.']], 409);
+    $text = trim((string)($in['text'] ?? '')); if ($text === '' || mb_strlen($text) > 1500) kg_json(['error' => ['message' => 'Text fehlt oder ist zu lang.']], 400);
+    $rate = max(-40, min(20, (int)($in['rate'] ?? 0)));
+    $voice = preg_match('/^de-DE-[A-Za-z]+Neural$/', (string)($in['voice'] ?? '')) ? $in['voice'] : 'de-DE-ConradNeural';
+    $ssml = "<speak version='1.0' xml:lang='de-DE'><voice name='" . $voice . "'><prosody rate='" . $rate . "%'>" . htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</prosody></voice></speak>";
+    $r = kg_http('POST', 'https://' . rawurlencode($c['region']) . '.tts.speech.microsoft.com/cognitiveservices/v1', [
+      'Ocp-Apim-Subscription-Key: ' . $c['key'], 'Content-Type: application/ssml+xml',
+      'X-Microsoft-OutputFormat: audio-24khz-48kbitrate-mono-mp3', 'User-Agent: kongrow'], $ssml, 40);
+    if ($r['code'] !== 200 || !is_string($r['body']) || strlen($r['body']) < 200) kg_json(['error' => ['message' => 'Vorlesen fehlgeschlagen (' . $r['code'] . ').']], 502);
+    header('Content-Type: audio/mpeg'); header('Cache-Control: private, max-age=86400');
+    echo $r['body']; exit;
+
   case 'assess':
     $c = sp_cfg($uid); if (!$c) kg_json(['error' => ['message' => 'Aussprache-Analyse ist nicht eingerichtet.']], 409);
     $wav = base64_decode((string)($in['audio'] ?? ''), true);

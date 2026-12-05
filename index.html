@@ -1900,6 +1900,37 @@
 .sp-azcard-head span.on{ color:var(--forest); font-weight:700; }
 .sp-steps{ font-size:13.5px; line-height:1.55; padding-left:20px; margin:8px 0 12px; }
 .sp-steps li{ margin-bottom:5px; }
+.sp-streak{ font-size:15px; font-weight:800; padding:6px 12px; border-radius:999px; background:rgba(255,140,60,.12); color:#ffb070; }
+.sp-progcard{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.sp-progcard > div{ flex:1; } .sp-progcard b{ display:block; font-size:15.5px; } .sp-progcard span{ display:block; font-size:12.5px; color:var(--ink-soft); margin-top:3px; line-height:1.4; }
+.sp-progcard button{ flex:0 0 auto; padding:10px 16px; min-height:40px; }
+.sp-progcard.done b{ color:var(--forest); }
+.sp-progbar{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:12px; }
+.sp-progbar div{ text-align:center; font-size:11px; color:var(--ink-soft); }
+.sp-progbar i{ display:block; height:4px; border-radius:2px; background:rgba(255,255,255,.1); margin-bottom:6px; }
+.sp-progbar .done i{ background:var(--forest); } .sp-progbar .on i{ background:linear-gradient(90deg, var(--forest) 50%, rgba(255,255,255,.1) 50%); }
+.sp-progbar .on span{ color:var(--ink); font-weight:700; }
+.sp-warm{ display:flex; flex-direction:column; gap:10px; }
+.sp-warm-i{ display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.05); }
+.sp-warm-i > div{ flex:1; } .sp-warm-i b{ display:block; font-size:15px; } .sp-warm-i span{ display:block; font-size:13px; color:var(--ink-soft); line-height:1.45; margin-top:2px; }
+.sp-warm-i.done b{ color:var(--forest); }
+.sp-warm-go{ white-space:nowrap; flex:0 0 64px; min-height:40px; padding:0; border-radius:999px; font-weight:700; font-variant-numeric:tabular-nums; }
+.sp-warm-go.on{ border-color:var(--forest); color:var(--forest); }
+.sp-tts{ display:flex; gap:8px; margin-top:12px; }
+.sp-tts-b{ border:1px solid rgba(255,255,255,.12); background:transparent; color:var(--ink); border-radius:999px; padding:8px 14px; font-size:13.5px; font-weight:600; cursor:pointer; }
+.sp-tts-b.on{ border-color:var(--forest); color:var(--forest); background:rgba(34,227,211,.08); }
+.sp-prof{ margin-top:14px; }
+.sp-prof-n{ text-transform:none; letter-spacing:0; font-weight:500; }
+.sp-radar{ width:100%; max-width:380px; display:block; margin:4px auto 0; overflow:visible; }
+.sp-rd-l{ fill:var(--ink-soft); font-size:11px; font-weight:600; } .sp-rd-v{ fill:var(--ink); font-weight:800; }
+.sp-focus{ text-align:center; font-size:14px; margin-top:4px; } .sp-focus b{ color:#f5b942; }
+.sp-phl{ display:flex; flex-direction:column; gap:8px; }
+.sp-phl > div{ display:grid; grid-template-columns:52px 36px 1fr; align-items:center; gap:10px; }
+.sp-phl b{ font-size:15px; font-variant-numeric:tabular-nums; } .sp-phl b.good{ color:var(--forest); } .sp-phl b.mid{ color:#f5b942; } .sp-phl b.bad{ color:#ff6b6b; }
+.sp-nospark{ font-size:11px; color:var(--ink-soft); }
+.sp-plan-fokus{ font-size:14.5px; font-weight:600; line-height:1.45; margin-bottom:8px; }
+.sp-plan-u{ padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04); margin-top:8px; font-size:13.5px; line-height:1.5; }
+.sp-plan-u b{ font-size:14.5px; } .sp-plan-u small{ margin-left:8px; color:var(--ink-soft); } .sp-plan-u div{ margin-top:3px; color:var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -12103,7 +12134,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
   try{ Object.assign(sp, JSON.parse(localStorage.getItem('kongrow_sp') || '{}')); sp.rec = null; sp.sessions = null; sp.last = null; }catch(e){}
   const spSave = ()=>{ try{ localStorage.setItem('kongrow_sp', JSON.stringify({ typ:sp.typ, idx:sp.idx, custom:sp.custom || {} })); }catch(e){} };
   sp.custom = sp.custom || {};
-  const spText = ()=>sp.custom[sp.typ] || SP_TEXTS[sp.typ][(sp.idx[sp.typ] || 0) % SP_TEXTS[sp.typ].length];
+  const spText = ()=>(sp.prog && sp.prog.texts && sp.prog.texts[sp.typ]) || sp.custom[sp.typ] || SP_TEXTS[sp.typ][(sp.idx[sp.typ] || 0) % SP_TEXTS[sp.typ].length];
   const spWords = t=>(t || '').toLowerCase().replace(/[„“"‚‘'.,;:!?()\[\]–—-]/g, ' ').split(/\s+/).filter(Boolean);
 
   async function spLoad(){
@@ -12112,6 +12143,11 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     sp.sessions = rows.map(r=>{ const f = r.fields || {}; let m = {}; try{ m = JSON.parse(f['Metriken'] || '{}'); }catch(e){}
       return { id:r.id, datum:f['Datum'] || '', typ:f['Typ'] || '', text:f['Text'] || '', transkript:f['Transkript'] || '', feedback:f['Feedback'] || '', m, scores:(f['Scores'] || '').split(',').map(Number).filter(n=>!isNaN(n)) }; })
       .sort((a, b)=>b.datum.localeCompare(a.datum));
+    // Trainingsplan und erledigte Tagesprogramme liegen in derselben Tabelle
+    const plan = sp.sessions.find(x=>x.typ === 'plan');
+    if(plan){ try{ sp.plan = Object.assign(JSON.parse(plan.feedback), { id:plan.id, datum:plan.datum }); }catch(e){} }
+    sp.progDays = new Set(sp.sessions.filter(x=>x.typ === 'programm').map(x=>x.text || x.datum.slice(0, 10)));
+    sp.sessions = sp.sessions.filter(x=>x.typ !== 'plan' && x.typ !== 'programm');
     return sp.sessions;
   }
   function spOpen(){
@@ -12143,7 +12179,153 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const ph = {}; w.forEach(x=>(x.ph || []).forEach(p=>{ if(!p.p) return; (ph[p.p] = ph[p.p] || []).push(p.s); }));
     const weakPh = Object.entries(ph).filter(([, v])=>v.length >= 2).map(([k, v])=>[k, Math.round(v.reduce((a, b)=>a + b, 0) / v.length), v.length]).sort((a, b)=>a[1] - b[1]).slice(0, 6).filter(x=>x[1] < 85);
     const br = {}, it = {}; w.forEach(x=>{ (x.br || []).forEach(e=>br[e] = (br[e] || 0) + 1); (x.in || []).forEach(e=>it[e] = (it[e] || 0) + 1); });
-    return { scores:a.scores, weak, omit, weakPh, breaks:br, intonation:it };
+    const phAll = {}; Object.entries(ph).forEach(([k, v])=>{ phAll[k] = Math.round(v.reduce((a, b)=>a + b, 0) / v.length); });
+    return { scores:a.scores, weak, omit, weakPh, breaks:br, intonation:it, ph:phAll };
+  }
+
+  /* ----- Profil (Sternendiagramm), schwache Laute, Trainingsplan, Tagesprogramm ----- */
+  const SP_AXES = ['Tempo', 'Deutlichkeit', 'Betonung', 'Flüssigkeit', 'Stimme', 'Laute'];
+  function spProfile(list){
+    const s = list.filter(x=>x.scores && x.scores.length === 5).slice(0, 5); if(!s.length) return null;
+    const v = SP_AXES.map((a, i)=>{
+      if(i < 5) return s.reduce((t, x)=>t + x.scores[i], 0) / s.length;
+      const az = s.filter(x=>x.m.azure && x.m.azure.scores && x.m.azure.scores.AccuracyScore != null);
+      return az.length ? az.reduce((t, x)=>t + x.m.azure.scores.AccuracyScore, 0) / az.length / 10 : null;
+    });
+    return { v, n:s.length };
+  }
+  function spRadar(cur, prev){
+    const N = SP_AXES.length, R = 92, cx = 130, cy = 120, ang = i=>-Math.PI / 2 + i * 2 * Math.PI / N;
+    const pt = (i, val)=>[cx + Math.cos(ang(i)) * R * val / 10, cy + Math.sin(ang(i)) * R * val / 10];
+    const poly = vals=>vals.map((v, i)=>pt(i, v == null ? 0 : v).map(n=>n.toFixed(1)).join(',')).join(' ');
+    let g = '';
+    [2, 4, 6, 8, 10].forEach(l=>{ g += `<polygon points="${SP_AXES.map((_, i)=>pt(i, l).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,${l === 10 ? .14 : .06})"/>`; });
+    SP_AXES.forEach((a, i)=>{ const [x, y] = pt(i, 10); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.06)"/>`;
+      const [lx, ly] = pt(i, 12.3); const val = cur[i];
+      g += `<text x="${lx}" y="${ly}" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'}" dominant-baseline="middle" class="sp-rd-l">${a}<tspan class="sp-rd-v" dx="4">${val == null ? '–' : spDe(val.toFixed(1))}</tspan></text>`; });
+    if(prev) g += `<polygon points="${poly(prev)}" fill="none" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 4"/>`;
+    g += `<polygon points="${poly(cur)}" fill="rgba(34,227,211,.18)" stroke="var(--forest)" stroke-width="2" stroke-linejoin="round"/>`;
+    cur.forEach((v, i)=>{ if(v == null) return; const [x, y] = pt(i, v); g += `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--forest)"/>`; });
+    return `<svg viewBox="-40 -6 340 252" class="sp-radar" role="img" aria-label="Sprechprofil">${g}</svg>`;
+  }
+  // Laute über die letzten Übungen: Schnitt und Verlauf
+  function spPhonemes(){
+    const s = (sp.sessions || []).filter(x=>x.m.azure && x.m.azure.ph);
+    if(!s.length) return [];
+    const recent = s.slice(0, 5), agg = {};
+    recent.forEach(x=>Object.entries(x.m.azure.ph).forEach(([k, v])=>{ (agg[k] = agg[k] || []).push(v); }));
+    return Object.entries(agg).filter(([, v])=>v.length >= 1).map(([k, v])=>({ p:k, avg:Math.round(v.reduce((a, b)=>a + b, 0) / v.length),
+      series: s.slice(0, 10).reverse().map(x=>x.m.azure.ph[k]).filter(x=>x != null) })).sort((a, b)=>a.avg - b.avg).slice(0, 5).filter(x=>x.avg < 90);
+  }
+  function spSpark(v){ if(!v || v.length < 2) return '<span class="sp-nospark">noch zu wenig Daten</span>'; const mn = Math.min(...v), mx = Math.max(...v), w = 80, h = 22;
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${v.map((y, i)=>`${(i / (v.length - 1) * w).toFixed(1)},${(h - 3 - (mx === mn ? .5 : (y - mn) / (mx - mn)) * (h - 6)).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--forest)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+  function spProfileHtml(){
+    const list = sp.sessions || []; const P = spProfile(list), Pp = spProfile(list.slice(5));
+    const ph = spPhonemes();
+    if(!P) return `<div class="card sp-prof"><div class="sp-label">Dein Sprechprofil</div><div class="hint" style="margin:4px 0 0;">Nach der ersten Übung siehst du hier dein Sternendiagramm: wo du stark bist und wo du trainieren solltest.</div></div>`;
+    const weakest = SP_AXES.map((a, i)=>[a, P.v[i]]).filter(x=>x[1] != null).sort((a, b)=>a[1] - b[1]).slice(0, 2);
+    const pl = sp.plan;
+    return `<div class="card sp-prof">
+      <div class="sp-label">Dein Sprechprofil <span class="sp-prof-n">· Schnitt der letzten ${P.n} Übung${P.n === 1 ? '' : 'en'}${Pp ? ', gestrichelt: davor' : ''}</span></div>
+      ${spRadar(P.v, Pp ? Pp.v : null)}
+      <div class="sp-focus">Größter Hebel: <b>${weakest.map(x=>x[0]).join('</b> und <b>')}</b></div>
+      ${ph.length ? `<div class="sp-label" style="margin-top:16px;">Schwächste Laute</div><div class="sp-phl">${ph.map(x=>`<div><span class="sp-ph">${escapeHtml(x.p)}</span><b class="${x.avg < 70 ? 'bad' : x.avg < 82 ? 'mid' : 'good'}">${x.avg}</b>${spSpark(x.series)}</div>`).join('')}</div>` : ''}
+      <div class="sp-label" style="margin-top:16px;">Dein Trainingsplan</div>
+      ${pl ? `<div class="sp-plan">
+          <div class="sp-plan-fokus">🎯 ${escapeHtml(pl.fokus || '')}</div>
+          ${(pl.uebungen || []).map(u=>`<div class="sp-plan-u"><b>${escapeHtml(u.titel || '')}</b>${u.dauer ? `<small>${escapeHtml(u.dauer)}</small>` : ''}<div>${escapeHtml(u.anleitung || '')}</div></div>`).join('')}
+          <div class="hint" style="margin:8px 0 0;">Erstellt am ${new Date(pl.datum).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })} · fließt automatisch ins Tagesprogramm</div>
+        </div>` : '<div class="hint" style="margin:4px 0 0;">Noch kein Plan. Die KI stellt dir Übungen genau für deine schwächsten Bereiche zusammen.</div>'}
+      <button type="button" class="ghost" id="spPlanBtn" style="width:100%;margin-top:10px;">✦ ${pl ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}</button>
+    </div>`;
+  }
+  function spWeakSummary(){
+    const P = spProfile(sp.sessions || []); const ph = spPhonemes();
+    const parts = [];
+    if(P) parts.push('Profil 0 bis 10: ' + SP_AXES.map((a, i)=>a + ' ' + (P.v[i] == null ? '?' : P.v[i].toFixed(1))).join(', '));
+    if(ph.length) parts.push('Schwächste Laute (Azure, 0 bis 100): ' + ph.map(x=>x.p + ' ' + x.avg).join(', '));
+    const w = spWeakness(); if(w) parts.push('Auffällig: ' + w);
+    const lastFb = (sp.sessions || []).slice(0, 3).map(x=>(x.feedback || '').split('**Daran arbeiten:**')[1] || '').map(x=>x.split('**')[0].trim()).filter(Boolean).join(' | ');
+    if(lastFb) parts.push('Letzte Hinweise vom Logopäden: ' + lastFb.slice(0, 900));
+    return parts.join('\n');
+  }
+  async function spMakePlan(btn){
+    if(btn){ if(btn.disabled) return; btn.disabled = true; btn.textContent = '✦ Die KI stellt deinen Plan zusammen ...'; }
+    const info = spWeakSummary();
+    const prompt = 'Du bist Logopäde und Sprechtrainer für Dominic (31, Agenturinhaber, Sales Calls). Hier ist seine aktuelle Analyse:\n' + (info || 'Noch keine Daten, erstelle einen ausgewogenen Einstiegsplan.') +
+      '\n\nErstelle einen Trainingsplan, der GENAU seine schwächsten Punkte verbessert. Antworte NUR mit JSON in diesem Format:\n' +
+      '{"fokus":"ein Satz, worauf er sich die nächsten Tage konzentriert","uebungen":[{"titel":"kurzer Name","dauer":"z. B. 2 Min.","anleitung":"2 bis 3 Sätze, wie genau"}],"zungenbrecher":"ein deutscher Zungenbrecher, der seine schwachen Laute trainiert","text_lesen":"ein Vorlesetext mit 4 bis 6 Sätzen, der seine schwachen Laute und Betonung gezielt trainiert","thema_frei":"ein Thema zum freien Sprechen für 60 Sekunden, passend zu seinem Alltag"}\n' +
+      'Genau 3 Übungen (logopädisch fundiert, z. B. Korken-Übung, Minimalpaare, Betonungsübungen, Pausen markieren, Atemstütze, Silbenlesen). Deutsch, du-Form.';
+    try{
+      const r = await callClaudeCoach(prompt); const j = JSON.parse((r.match(/\{[\s\S]*\}/) || [''])[0]);
+      const fields = { 'Datum':new Date().toISOString(), 'Typ':'plan', 'Feedback':JSON.stringify(j) };
+      if(sp.plan && sp.plan.id) await airtableFetch(TABLE_SPRECHEN + '/' + sp.plan.id, { method:'PATCH', body: JSON.stringify({ fields }) }, ROUTINEN_BASE_ID);
+      const id = sp.plan && sp.plan.id ? sp.plan.id : await airtableCreate(TABLE_SPRECHEN, fields, ROUTINEN_BASE_ID);
+      cacheDrop(TABLE_SPRECHEN, ROUTINEN_BASE_ID);
+      sp.plan = Object.assign(j, { id, datum:fields['Datum'] });
+    }catch(e){ kgUndoToast('Plan konnte nicht erstellt werden: ' + e.message); }
+    renderSprechen();
+    return sp.plan;
+  }
+  // Tagesprogramm: Aufwärmen, Zungenbrecher, Vorlesen, frei sprechen
+  const SP_PROG = [['warm', '🔥 Aufwärmen'], ['zunge', '👅 Zungenbrecher'], ['lesen', '📖 Vorlesen'], ['frei', '💬 Frei sprechen']];
+  const SP_WARM = [['Lippenflattern', 'Lippen locker lassen und „brrrr“ machen, dabei die Tonhöhe hoch und runter gleiten lassen.', 20],
+    ['Summen', 'Mit geschlossenen Lippen „mmmm“ summen, bis du ein Kribbeln an den Lippen spürst. Dann in „mmmaaa“ öffnen.', 20],
+    ['Zungenkreisen', 'Mit der Zunge bei geschlossenem Mund zwischen Lippen und Zähnen kreisen, 5× rechts, 5× links.', 20],
+    ['Gähnen und Seufzen', 'Herzhaft gähnen, dabei den Rachen weit machen, und mit einem tiefen „haaa“ ausatmen. 3×.', 20],
+    ['Korken-Sprechen', 'Einen Stift quer zwischen die Zähne nehmen und deutlich sagen: „Die Katze tritt die Treppe krumm.“ Dann ohne Stift.', 30]];
+  function spStreak(){
+    const d = sp.progDays || new Set(); let n = 0, t = todayStr();
+    if(!d.has(t)) t = shiftDay(t, -1);
+    while(d.has(t)){ n++; t = shiftDay(t, -1); }
+    return n;
+  }
+  async function spProgStart(btn){
+    if(btn){ btn.disabled = true; btn.textContent = 'Programm wird vorbereitet ...'; }
+    let pl = sp.plan;
+    // Plan älter als 7 Tage oder keiner da: neu erstellen, damit die Übungen zum aktuellen Stand passen
+    if(!pl || (Date.now() - new Date(pl.datum).getTime()) > 7 * 864e5){ try{ pl = await spMakePlan(null); }catch(e){} }
+    sp.prog = { step:0, texts:{ zunge:(pl && pl.zungenbrecher) || '', lesen:(pl && pl.text_lesen) || '', frei:(pl && pl.thema_frei) || '' } };
+    Object.keys(sp.prog.texts).forEach(k=>{ if(!sp.prog.texts[k]) delete sp.prog.texts[k]; });
+    renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function spProgNext(){
+    if(!sp.prog) return;
+    sp.prog.step++;
+    if(sp.prog.step >= SP_PROG.length){ spProgDone(); return; }
+    sp.typ = SP_PROG[sp.prog.step][0];
+    const r = document.getElementById('spResult'); if(r) r.innerHTML = '';
+    renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  async function spProgDone(){
+    sp.prog = null; const t = todayStr();
+    if(!(sp.progDays || new Set()).has(t)){
+      (sp.progDays = sp.progDays || new Set()).add(t);
+      airtableCreate(TABLE_SPRECHEN, { 'Datum':new Date().toISOString(), 'Typ':'programm', 'Text':t }, ROUTINEN_BASE_ID).then(()=>cacheDrop(TABLE_SPRECHEN, ROUTINEN_BASE_ID)).catch(()=>{});
+      awardXP('sprechprog:' + t, 'Sprech-Tagesprogramm', 25);
+    }
+    kgUndoToast('🔥 Tagesprogramm geschafft · ' + spStreak() + ' Tag' + (spStreak() === 1 ? '' : 'e') + ' Streak');
+    renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function spWarmHtml(){
+    return `<div class="card sp-card"><div class="sp-label">Aufwärmen · ca. 2 Minuten</div>
+      <div class="sp-warm">${SP_WARM.map((w, i)=>`<div class="sp-warm-i" data-i="${i}"><div><b>${w[0]}</b><span>${w[1]}</span></div><button type="button" class="ghost sp-warm-go" data-i="${i}">${w[2]} s</button></div>`).join('')}</div>
+      <button type="button" class="primary" id="spWarmDone" style="width:100%;margin-top:14px;">Aufgewärmt, weiter</button></div>`;
+  }
+  // Text mit KI-Stimme vorlesen (Azure)
+  async function spSpeak(btn, rate){
+    if(sp.ttsAudio){ sp.ttsAudio.pause(); if(sp.ttsBtn === btn){ sp.ttsAudio = null; btn.classList.remove('on'); return; } if(sp.ttsBtn) sp.ttsBtn.classList.remove('on'); }
+    const text = spText(), key = rate + '|' + text; sp.ttsCache = sp.ttsCache || {};
+    btn.classList.add('on'); sp.ttsBtn = btn;
+    try{
+      let url = sp.ttsCache[key];
+      if(!url){
+        const r = await fetch(API_BASE + 'speech.php?action=tts', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ text, rate }) });
+        if(!r.ok){ let m = 'Vorlesen fehlgeschlagen'; try{ m = (await r.json()).error.message; }catch(e){} throw new Error(m); }
+        url = sp.ttsCache[key] = URL.createObjectURL(await r.blob());
+      }
+      const a = sp.ttsAudio = new Audio(url); a.onended = ()=>{ btn.classList.remove('on'); sp.ttsAudio = null; }; await a.play();
+    }catch(e){ btn.classList.remove('on'); kgUndoToast(e.message); }
   }
 
   function renderSprechen(){
@@ -12151,26 +12333,46 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(sp.rec) return;   // während der Aufnahme nicht neu zeichnen
     const T = SP_TYPES[sp.typ], text = spText();
     const isTopic = sp.typ === 'frei' || sp.typ === 'pitch';
-    el.innerHTML = `<div class="aufg-head"><h1>Sprechtraining</h1></div>
-      <div class="sp-tabs">${Object.entries(SP_TYPES).map(([k, v])=>`<button type="button" data-t="${k}" class="${k === sp.typ ? 'on' : ''}">${v.icon} ${v.name}</button>`).join('')}</div>
-      <div class="card sp-card">
+    const P = sp.prog, streak = spStreak(), doneToday = (sp.progDays || new Set()).has(todayStr());
+    const canTts = sp.az && sp.az.configured && (sp.typ === 'lesen' || sp.typ === 'zunge');
+    el.innerHTML = `<div class="aufg-head"><h1>Sprechtraining</h1>${streak ? `<span class="sp-streak">🔥 ${streak}</span>` : ''}</div>
+      ${P ? `<div class="sp-progbar">${SP_PROG.map((x, i)=>`<div class="${i < P.step ? 'done' : i === P.step ? 'on' : ''}"><i></i><span>${x[1]}</span></div>`).join('')}</div>
+          <button type="button" class="aufg-link" id="spProgStop" style="margin:-4px 0 10px;">Programm abbrechen</button>`
+        : `<div class="card sp-progcard ${doneToday ? 'done' : ''}"><div><b>${doneToday ? '✓ Tagesprogramm erledigt' : '☀️ Tagesprogramm · 5 Min.'}</b><span>${doneToday ? 'Stark. Morgen geht es weiter' + (streak ? ', ' + streak + ' Tag' + (streak === 1 ? '' : 'e') + ' Streak.' : '.') : 'Aufwärmen, Zungenbrecher, Vorlesen, frei sprechen. Abgestimmt auf deine Schwächen.'}</span></div>
+            <button type="button" class="${doneToday ? 'ghost' : 'primary'}" id="spProgGo">${doneToday ? 'Nochmal' : 'Starten'}</button></div>
+          <div class="sp-tabs">${Object.entries(SP_TYPES).map(([k, v])=>`<button type="button" data-t="${k}" class="${k === sp.typ ? 'on' : ''}">${v.icon} ${v.name}</button>`).join('')}</div>`}
+      ${P && P.step === 0 ? spWarmHtml() : `<div class="card sp-card">
         <div class="sp-label">${isTopic ? 'Thema' : 'Text'}</div>
         <div class="sp-text ${isTopic ? 'topic' : ''}">${escapeHtml(text)}</div>
         <div class="sp-hint">${T.hint}</div>
-        <div class="sp-tools"><button type="button" class="aufg-link" id="spNext">↻ Anderer ${isTopic ? 'Thema' : 'Text'}</button><button type="button" class="aufg-link" id="spAi">✦ Von der KI</button><button type="button" class="aufg-link" id="spOwn">✎ Eigener</button></div>
+        ${canTts ? `<div class="sp-tts"><button type="button" class="sp-tts-b" id="spTts">🔊 Vorsprechen</button><button type="button" class="sp-tts-b" id="spTtsSlow">🐢 Langsam</button></div>` : ''}
+        ${P ? '' : `<div class="sp-tools"><button type="button" class="aufg-link" id="spNext">↻ Anderer ${isTopic ? 'Thema' : 'Text'}</button><button type="button" class="aufg-link" id="spAi">✦ Von der KI</button><button type="button" class="aufg-link" id="spOwn">✎ Eigener</button></div>`}
         <div class="sp-rec-wrap">
           <button type="button" class="sp-rec" id="spRec" aria-label="Aufnahme starten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
           <div class="sp-rec-lbl">Tippen zum Aufnehmen</div>
         </div>
-      </div>
+      </div>`}
       <div id="spResult"></div>
-      ${spHistoryHtml()}
+      ${P ? '' : spProfileHtml()}
+      ${P ? '' : spHistoryHtml()}
       <div class="card sp-azcard">
         <div class="sp-azcard-head"><b>🔬 Aussprache-Analyse (Microsoft Azure)</b><span class="${sp.az && sp.az.configured ? 'on' : ''}">${sp.az && sp.az.configured ? 'aktiv · ' + escapeHtml(sp.az.region) : 'aus'}</span></div>
         <div class="hint" style="margin:6px 0 0;">Bewertet jeden Laut und jedes Wort, dazu Betonung, Satzmelodie und Pausen. Kostet bei Azure ca. 1 $ pro Stunde Aufnahme, also Cent-Beträge.</div>
         <button type="button" class="aufg-link" id="spAzSetup" style="margin-top:8px;">${sp.az && sp.az.configured ? 'Key ändern oder entfernen' : 'Einrichten'}</button>
       </div>`;
     el.querySelectorAll('.sp-tabs button').forEach(b=>b.onclick = ()=>{ sp.typ = b.dataset.t; spSave(); renderSprechen(); });
+    const $ = q=>el.querySelector(q) || {};
+    $('#spProgGo').onclick = ()=>spProgStart(el.querySelector('#spProgGo'));
+    $('#spProgStop').onclick = ()=>{ sp.prog = null; renderSprechen(); };
+    $('#spPlanBtn').onclick = ()=>spMakePlan(el.querySelector('#spPlanBtn'));
+    $('#spTts').onclick = ()=>spSpeak(el.querySelector('#spTts'), 0);
+    $('#spTtsSlow').onclick = ()=>spSpeak(el.querySelector('#spTtsSlow'), -30);
+    $('#spWarmDone').onclick = spProgNext;
+    el.querySelectorAll('.sp-warm-go').forEach(b=>b.onclick = ()=>{
+      if(b.dataset.run) return; let t = SP_WARM[+b.dataset.i][2]; b.dataset.run = 1; b.classList.add('on');
+      const iv = setInterval(()=>{ t--; b.textContent = t + ' s'; if(t <= 0){ clearInterval(iv); b.textContent = '✓'; b.classList.remove('on'); b.closest('.sp-warm-i').classList.add('done'); try{ navigator.vibrate && navigator.vibrate(120); }catch(e){} } }, 1000);
+    });
+    if(!el.querySelector('#spNext')){ const r = el.querySelector('#spRec'); if(r) r.onclick = spStart; $('#spAzSetup').onclick = openSpAzureSetup; el.querySelectorAll('.sp-hist-item').forEach(h=>h.onclick = ()=>{ const s = sp.sessions.find(x=>x.id === h.dataset.id); sp.lastAz = null; if(s) spShowResult(s.m, s.feedback, s.scores, null, s.transkript); }); return; }
     el.querySelector('#spNext').onclick = ()=>{ delete sp.custom[sp.typ]; sp.idx[sp.typ] = (sp.idx[sp.typ] || 0) + 1; spSave(); renderSprechen(); };
     el.querySelector('#spOwn').onclick = ()=>{
       const box = el.querySelector('.sp-text'); box.innerHTML = `<textarea id="spOwnTa" style="min-height:110px;">${escapeHtml(text)}</textarea><button type="button" class="ghost" id="spOwnOk" style="margin-top:8px;">Übernehmen</button>`;
@@ -12221,6 +12423,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(avg('pitchRange') && avg('pitchRange') < 4.5) w.push('eher monoton');
     if(avg('fillerPerMin') > 4) w.push('viele Füllwörter'); if(avg('endDrop') > 6) w.push('wird am Satzende leiser');
     if(avg('repeats') > 1) w.push('Wiederholungen oder Hänger');
+    const ph = spPhonemes(); if(ph.length) w.push('schwache Laute: ' + ph.slice(0, 3).map(x=>x.p).join(', '));
     return w.join(', ');
   }
   function spHistoryHtml(){
@@ -12401,9 +12604,11 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
       ${audioUrl ? `<audio controls src="${audioUrl}" class="sp-audio"></audio>` : ''}
       ${transcript ? `<details class="sp-trans"><summary>Was die Spracherkennung verstanden hat</summary><div>${escapeHtml(transcript)}</div></details>` : ''}
       <div class="sp-fb" id="spFb">${feedback ? renderSimpleMarkdown(feedback) : '<div class="loading">Der Logopäde hört sich das an ...</div>'}</div>
-      <button type="button" class="primary" id="spAgain" style="width:100%;margin-top:14px;">🎙️ Nochmal</button>
+      ${sp.prog ? `<div class="nav-row" style="margin-top:14px;"><button type="button" class="ghost" id="spAgain">🎙️ Nochmal</button><button type="button" class="primary" id="spProgNext">${sp.prog.step >= SP_PROG.length - 1 ? 'Programm abschließen ✓' : 'Weiter: ' + SP_PROG[sp.prog.step + 1][1]}</button></div>`
+        : `<button type="button" class="primary" id="spAgain" style="width:100%;margin-top:14px;">🎙️ Nochmal</button>`}
     </div>`;
     el.querySelector('#spAgain').onclick = ()=>{ el.innerHTML = ''; spStart(); };
+    const pn = el.querySelector('#spProgNext'); if(pn) pn.onclick = spProgNext;
     el.querySelectorAll('.sp-w[data-i]').forEach(w=>w.onclick = ()=>{
       const x = az.words[+w.dataset.i], d = el.querySelector('#spAzDetail');
       const err = { Mispronunciation:'falsch ausgesprochen', Omission:'ausgelassen', Insertion:'zusätzlich gesagt', None:'' }[x.e] || x.e;
