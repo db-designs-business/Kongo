@@ -14,7 +14,9 @@ function uw_out(array $r): array {
     'snippet' => $r['snippet'], 'skills' => $r['skills'], 'verified' => $r['verified'] === null ? null : (bool)$r['verified'],
     'spent' => $r['spent'], 'country' => $r['country'], 'rating' => $r['rating'] ?? '', 'received' => $r['received'], 'status' => $r['status'], 'reason' => $r['reason'], 'manual' => str_starts_with((string)$r['msg_id'], 'manual:'),
     'draft' => $r['draft'] ?? '', 'draft_answers' => uw_answers_list((string)($r['draft_answers'] ?? '')), 'draft_notes' => $r['draft_notes'] ?? '', 'draft_ts' => $r['draft_ts'] ?? null,
-    'boosted' => isset($r['boosted']) ? (bool)$r['boosted'] : null, 'connects' => isset($r['connects']) ? (int)$r['connects'] : null];
+    'boosted' => isset($r['boosted']) ? (bool)$r['boosted'] : null, 'connects' => isset($r['connects']) ? (int)$r['connects'] : null,
+    'ai' => ($r['ai_state'] ?? '') !== '' || ($r['ai_req'] ?? '') !== '' ? ['state' => ($r['ai_req'] ?? '') !== '' ? 'working' : $r['ai_state'], 'done' => $r['ai_state'] ?? '', 'reason' => $r['ai_reason'] ?? '', 'needs' => $r['ai_needs'] ?? '',
+      'details' => $r['ai_details'] ?? '', 'ts' => $r['ai_ts'] ?? null, 'req' => $r['ai_req'] ?? '', 'req_text' => $r['ai_req_text'] ?? ''] : null];
 }
 
 switch ($action) {
@@ -23,7 +25,7 @@ switch ($action) {
     $tok = kg_get($uid, 'google_tok');
     kg_json(['jobs' => array_map('uw_out', $st->fetchAll(PDO::FETCH_ASSOC)), 'settings' => uw_settings($uid), 'last' => kg_get($uid, 'upwork_last'),
       'google' => ['connected' => !empty($tok['refresh']), 'email' => $tok['email'] ?? null],
-      'selftest' => kg_get($uid, 'uw_selftest'), 'sheet_queue' => array_map(fn($e) => ['id' => (int)$e['id'], 'on' => (bool)$e['on'], 'why' => $e['why'] ?? ''], uw_sheet_queue($uid))]);
+      'selftest' => kg_get($uid, 'uw_selftest'), 'drafter' => ['active' => uw_drafter_active($uid), 'seen' => kg_get($uid, 'drafter_seen')], 'sheet_queue' => array_map(fn($e) => ['id' => (int)$e['id'], 'on' => (bool)$e['on'], 'why' => $e['why'] ?? ''], uw_sheet_queue($uid))]);
 
   case 'status':
     $id = (int)($in['id'] ?? 0); $s = (string)($in['status'] ?? '');
@@ -165,6 +167,20 @@ switch ($action) {
     if (!$r['ok']) kg_json(['error' => ['message' => $r['msg']]], 409);
     $st = $db->prepare('SELECT * FROM upwork_jobs WHERE id=? AND user_id=?'); $st->execute([(int)$in['id'], $uid]);
     kg_json($r + ['job' => uw_out($st->fetch(PDO::FETCH_ASSOC))]);
+
+  case 'ai_request':
+    // Auftrag an den Server-Drafter: 'redraft' = mit deinem Input neu schreiben, 'draft' = trotzdem einen Entwurf schreiben, 'cancel' = Auftrag zurückziehen
+    $id = (int)($in['id'] ?? 0); $type = (string)($in['type'] ?? '');
+    if (!in_array($type, ['redraft', 'draft', 'cancel'], true)) kg_json(['error' => ['message' => 'Unbekannter Auftrag']], 400);
+    $st = $db->prepare('SELECT id, job_key FROM upwork_jobs WHERE id=? AND user_id=?'); $st->execute([$id, $uid]); $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) kg_json(['error' => ['message' => 'Job nicht gefunden']], 404);
+    if (!$row['job_key']) kg_json(['error' => ['message' => 'Zu diesem Job fehlt der Upwork-Link.']], 409);
+    if ($type === 'cancel') { $db->prepare('UPDATE upwork_jobs SET ai_req=NULL, ai_req_text=NULL, ai_req_ts=NULL WHERE id=?')->execute([$id]); kg_json(['ok' => true]); }
+    $text = mb_substr(trim((string)($in['input'] ?? '')), 0, 3000);
+    if ($type === 'redraft' && $text === '') kg_json(['error' => ['message' => 'Schreib kurz, was der Drafter wissen soll.']], 400);
+    $db->prepare('UPDATE upwork_jobs SET ai_req=?, ai_req_text=?, ai_req_ts=?, updated=? WHERE id=?')->execute([$type, $text, gmdate('c'), gmdate('c'), $id]);
+    uw_log($uid, 'Auftrag an Drafter: ' . ($type === 'draft' ? 'Entwurf schreiben' : 'mit Input neu schreiben'));
+    kg_json(['ok' => true, 'active' => uw_drafter_active($uid)]);
 
   case 'draft_wait':
     uw_draft_wait_set($uid, (int)($in['id'] ?? 0), !array_key_exists('on', $in) || !empty($in['on']));

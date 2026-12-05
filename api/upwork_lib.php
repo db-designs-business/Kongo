@@ -31,7 +31,9 @@ function uw_db(): PDO {
     if (!in_array('rating', $cols, true)) $db->exec('ALTER TABLE upwork_jobs ADD COLUMN rating TEXT');
     foreach (['draft', 'draft_answers', 'draft_notes', 'draft_ts'] as $c) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE upwork_jobs ADD COLUMN $c TEXT");
     foreach (['boosted', 'connects'] as $c) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE upwork_jobs ADD COLUMN $c INTEGER");
-    if (!in_array('app_url', $cols, true)) $db->exec('ALTER TABLE upwork_jobs ADD COLUMN app_url TEXT');   // Original-Link aus der Mail (öffnet auf dem iPhone die Upwork-App)
+    if (!in_array('app_url', $cols, true)) $db->exec('ALTER TABLE upwork_jobs ADD COLUMN app_url TEXT');
+    // Upwork-Drafter (Server): Ergebnis der Prüfung und Aufträge aus der App
+    foreach (['ai_state', 'ai_reason', 'ai_needs', 'ai_details', 'ai_ts', 'ai_req', 'ai_req_text', 'ai_req_ts'] as $c) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE upwork_jobs ADD COLUMN $c TEXT");   // Original-Link aus der Mail (öffnet auf dem iPhone die Upwork-App)
     $db->exec('CREATE TABLE IF NOT EXISTS upwork_deleted (user_id INTEGER NOT NULL, job_key TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(user_id, job_key))');
     // Altlast aus dem ersten Parser: Links im Titel („Titel...: https://…“) entfernen
     foreach ($db->query("SELECT id, title FROM upwork_jobs WHERE title LIKE '%http%'")->fetchAll(PDO::FETCH_ASSOC) as $r) {
@@ -398,6 +400,9 @@ function uw_fetch_new(int $uid, bool $deep = false): array {
         $d = $db->prepare('SELECT 1 FROM upwork_jobs WHERE user_id=? AND job_key=? UNION SELECT 1 FROM upwork_deleted WHERE user_id=? AND job_key=?'); $d->execute([$uid, $j['job_key'], $uid, $j['job_key']]);
         if ($d->fetchColumn()) {   // schon da oder von dir gelöscht: höchstens den App-Link nachtragen
           if (!empty($j['app_url'])) $db->prepare("UPDATE upwork_jobs SET app_url=? WHERE user_id=? AND job_key=? AND (app_url IS NULL OR app_url='')")->execute([$j['app_url'], $uid, $j['job_key']]);
+          // vom Server-Drafter zuerst angelegt: Details aus der Mail nachtragen
+          $db->prepare("UPDATE upwork_jobs SET msg_id=?, kind=?, budget=?, rate_min=?, rate_max=?, snippet=?, skills=?, verified=?, spent=?, country=?, rating=?, url=COALESCE(NULLIF(url,''), ?) WHERE user_id=? AND job_key=? AND msg_id LIKE 'manual:drafter:%'")
+            ->execute([$n ? $id . '#' . $n : $id, $j['kind'], $j['budget'], $j['rate_min'], $j['rate_max'], $j['snippet'], $j['skills'], $j['verified'], $j['spent'], $j['country'], $j['rating'] ?? '', $j['url'], $uid, $j['job_key']]);
           continue;
         }
       } elseif ($deep) { $d = $db->prepare('SELECT 1 FROM upwork_jobs WHERE user_id=? AND msg_id=?'); $d->execute([$uid, $n ? $id . '#' . $n : $id]); if ($d->fetchColumn()) continue; }
@@ -712,3 +717,9 @@ function uw_selftest(int $uid): array {
   kg_set($uid, 'uw_selftest', $res);
   return $res;
 }
+
+/* ---------- Upwork-Drafter auf dem Server ---------- */
+// Läuft der Drafter? (meldet sich jede Minute)
+function uw_drafter_active(int $uid): bool { $t = (int)kg_get($uid, 'drafter_seen', 0); return $t > 0 && time() - $t < 1800; }
+const UW_AI_LABELS = ['match' => 'Proposal bereit', 'input' => 'Dein Input nötig', 'review' => 'Bitte prüfen', 'skip' => 'Vom Drafter übersprungen', 'failed' => 'Entwurf fehlgeschlagen', 'working' => 'Drafter arbeitet'];
+

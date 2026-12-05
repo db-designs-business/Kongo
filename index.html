@@ -1195,6 +1195,12 @@
   .uj-issue{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(245,181,68,.1); border:1px solid rgba(245,181,68,.35); font-size:12.5px; color:#ffcf7a; }
   .uj-issue span{ flex:1 1 100%; } .uj-issue button{ flex:1 1 0; background:none; border:1px solid rgba(245,181,68,.5); color:#ffcf7a; border-radius:9px; padding:5px 10px; font-size:12.5px; font-weight:600; }
   .uj-wait{ color:#9ecbff; } .uj-late{ color:#ffb86b; }
+  .uj-ai-line{ font-size:12.5px; line-height:1.45; margin-top:7px; padding:7px 10px; border-radius:10px; overflow-wrap:anywhere; }
+  .uj-ai-line.input{ background:rgba(245,181,68,.1); border:1px solid rgba(245,181,68,.35); color:#ffcf7a; }
+  .uj-ai-line.review, .uj-ai-line.working{ background:rgba(158,203,255,.08); border:1px solid rgba(158,203,255,.3); color:#bcdcff; }
+  .uj-ai-line.failed{ background:rgba(255,138,138,.08); border:1px solid rgba(255,138,138,.35); color:#ffb0b0; }
+  .uj-ai-box{ margin-top:12px; padding:10px 12px; border-radius:12px; background:rgba(245,181,68,.08); border:1px solid rgba(245,181,68,.35); }
+  .uj-ai-box b{ color:#ffcf7a; } .uj-ai-box textarea{ width:100%; min-height:80px; margin-top:8px; }
   .uj-check{ border:1px solid rgba(245,181,68,.4); background:rgba(245,181,68,.08); }
   .uj-check ul{ margin:6px 0 10px 18px; padding:0; font-size:13.5px; line-height:1.45; } .uj-check li{ margin:3px 0; }
   .uj-mail{ white-space:pre-wrap; font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background:rgba(0,0,0,.25); border-radius:10px; padding:10px; max-height:55vh; overflow:auto; overflow-wrap:anywhere; margin-top:10px; }
@@ -12259,7 +12265,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
   async function upJobsLoad(force){
     if(uj.loaded && !force) return;
     const j = await kgApi('upwork.php?action=list');
-    uj.jobs = j.jobs || []; uj.settings = j.settings; uj.last = j.last; uj.google = j.google; uj.selftest = j.selftest || null; uj.sheetQueue = j.sheet_queue || []; uj.loaded = true;
+    uj.jobs = j.jobs || []; uj.settings = j.settings; uj.last = j.last; uj.google = j.google; uj.selftest = j.selftest || null; uj.sheetQueue = j.sheet_queue || []; uj.drafter = j.drafter || null; uj.loaded = true; if(uj.jobs.some(x=>x.ai && x.ai.state === 'working')) setTimeout(()=>ujAiPoll(), 0);
   }
   function upShowView(){
     document.querySelectorAll('#upView .aufg-tab').forEach(b=>b.classList.toggle('active', b.dataset.v === uj.view));
@@ -12523,7 +12529,12 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     const card = j=>{
       const mo = money(j);
       const meta = [`<b>${escapeHtml(mo.v)}</b>`];
-      if(j.draft) meta.unshift('<span class="uj-ok">✍️ Proposal bereit</span>');
+      const st = j.ai ? j.ai.state : '';
+      if(st === 'working') meta.unshift('<span class="uj-wait">⏳ Drafter schreibt …</span>');
+      else if(st === 'input') meta.unshift('<span class="uj-late">✋ Dein Input nötig</span>');
+      else if(j.draft) meta.unshift('<span class="uj-ok">✍️ Proposal bereit</span>');
+      else if(st === 'review') meta.unshift('<span class="uj-wait">👀 Bitte prüfen</span>');
+      else if(st === 'failed') meta.unshift('<span class="uj-late">⚠️ Entwurf fehlgeschlagen</span>');
       else if(j.draft_wait) meta.unshift(j.draft_wait.late ? '<span class="uj-late">⚠️ Kein Entwurf angekommen</span>' : '<span class="uj-wait">⏳ Warte auf Entwurf</span>');
       if(uj.sheetQueue && uj.sheetQueue.some(q=>q.id === j.id)) meta.push('<span class="uj-late">Sheet-Eintrag wartet</span>');
       if(j.country) meta.push(escapeHtml(j.country));
@@ -12532,7 +12543,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
       if(j.rating) meta.push('★ ' + escapeHtml(j.rating));
       const open = j.url ? `<a class="uj-btn uj-open" href="${escapeHtml(j.app_url || j.url)}" target="_blank" rel="noopener">${j.app_url ? 'In Upwork ↗' : 'Öffnen ↗'}</a>` : '';
       const ai = j.draft ? `<button type="button" class="uj-btn uj-ai" data-prop="${j.id}">Proposal ✍️</button>`
-        : j.url && uj.tab !== 'beworben' ? `<button type="button" class="uj-btn uj-ai" data-ai="${j.id}">Claude ✦</button>` : '';
+        : j.url && uj.tab !== 'beworben' ? `<button type="button" class="uj-btn uj-ai" data-ai="${j.id}">${ujDrafterOn() ? 'Entwurf ✦' : 'Claude ✦'}</button>` : '';
       const acts = (uj.tab === 'neu' || uj.tab === 'gemerkt') ? `${open}${ai}<button type="button" class="uj-btn uj-yes" data-st="beworben" data-id="${j.id}">✓ Beworben</button><button type="button" class="uj-btn uj-x" data-st="uebersprungen" data-id="${j.id}" aria-label="Überspringen">✕</button>`
         : uj.tab === 'beworben' ? `${open}${crmByJob(j) ? `<button type="button" class="uj-btn uj-yes" data-crm-open="${crmByJob(j).id}">Im CRM ✓</button>` : `<button type="button" class="uj-btn uj-yes" data-crm-lead="${j.id}">Hat geantwortet → Lead</button>`}<button type="button" class="uj-btn" data-st="${ujHome(j)}" data-id="${j.id}">Doch nicht</button>`
         : `${open}${ai}<button type="button" class="uj-btn" data-st="${ujHome(j)}" data-id="${j.id}">Zurückholen</button>`;
@@ -12543,6 +12554,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
           <div class="uj-top"><div class="uj-title">${escapeHtml(j.title)}</div><div class="uj-when">${ujAgo(j.received)}</div><span class="uj-chev" aria-hidden="true">▾</span></div>
           <div class="uj-meta">${meta.join('<i>·</i>')}</div>
           ${j.snippet ? `<div class="uj-snip">${escapeHtml(j.snippet)}</div>` : ''}
+          ${ujAiLine(j)}
           ${more.length ? `<div class="uj-more">${more.map(x=>`<div>${x}</div>`).join('')}</div>` : ''}
           ${uj.tab === 'aus' ? `<div class="uj-reason">${escapeHtml(j.status === 'uebersprungen' ? 'Von dir übersprungen' : (j.reason || 'Aussortiert'))}</div>` : ''}
         </div>
@@ -12681,7 +12693,70 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     const t = tabs.getBoundingClientRect().top; if(t < 0) by(t - 8);
   }
   // Auftrag für Claude (mit offiziellem Upwork-Connector) kopieren und Claude öffnen
+  // Server-Drafter läuft (meldet sich jede Minute)? Dann schreibt er die Entwürfe, nicht der Claude-Chat
+  function ujDrafterOn(){ return !!(uj.drafter && uj.drafter.active); }
+  function ujAiLine(j){
+    const a = j.ai; if(!a) return '';
+    if(a.state === 'working') return `<div class="uj-ai-line working">⏳ ${a.req === 'redraft' ? 'Wird mit deinem Input neu geschrieben' : 'Entwurf angefordert'} – dauert meist 2–5 Minuten</div>`;
+    if(a.state === 'input' && a.needs) return `<div class="uj-ai-line input">✋ ${escapeHtml(a.needs)}</div>`;
+    if(a.state === 'review' && a.reason) return `<div class="uj-ai-line review">👀 ${escapeHtml(a.reason)}</div>`;
+    if(a.state === 'failed') return `<div class="uj-ai-line failed">⚠️ ${escapeHtml(a.reason || 'Der Drafter konnte keinen Entwurf schreiben.')}</div>`;
+    return '';
+  }
+  // Auftrag an den Drafter: 'draft' = Entwurf schreiben, 'redraft' = mit Input neu schreiben, 'cancel' = zurückziehen
+  async function ujAiRequest(id, type, input){
+    const j = uj.jobs.find(x=>x.id === id); if(!j) return false;
+    try{
+      const r = await kgApi('upwork.php?action=ai_request', { id, type, input: input || '' });
+      if(type === 'cancel'){ if(j.ai){ j.ai.state = j.ai.done || ''; j.ai.req = ''; if(!j.ai.state) j.ai = null; } renderUpJobs(); kgUndoToast('Auftrag zurückgezogen'); return true; }
+      j.ai = Object.assign({ done:'', reason:'', needs:'', details:'' }, j.ai || {}, { state:'working', req:type, req_text:input || '' });
+      renderUpJobs(); ujAiPoll();
+      kgUndoToast(r.active ? '✦ Auftrag an den Drafter ✓ Du bekommst eine Push-Nachricht, sobald der Entwurf da ist.' : '⚠️ Auftrag gespeichert, aber der Drafter auf dem Server hat sich länger nicht gemeldet.', null, 6000);
+      return true;
+    }catch(e){ kgUndoToast('Auftrag ging nicht: ' + e.message); return false; }
+  }
+  // Solange der Drafter an einem Auftrag arbeitet: alle 30 Sek. nachsehen
+  let ujAiTimer = null;
+  function ujAiPoll(){
+    if(ujAiTimer) return;
+    ujAiTimer = setInterval(async ()=>{
+      if(!uj.loaded || !uj.jobs.some(j=>j.ai && j.ai.state === 'working')){ clearInterval(ujAiTimer); ujAiTimer = null; return; }
+      if(document.visibilityState !== 'visible') return;
+      const before = new Set(uj.jobs.filter(j=>j.ai && j.ai.state === 'working').map(j=>j.id));
+      try{ await upJobsLoad(true); }catch(e){ return; }
+      const done = uj.jobs.filter(j=>before.has(j.id) && j.ai && j.ai.state !== 'working');
+      const v = document.getElementById('upJobsView'); if(v && v.offsetParent && ernModal().style.display !== 'flex') renderUpJobs();
+      if(done.length) kgUndoToast((done[0].ai.state === 'match' ? '✍️ Entwurf ist da: ' : done[0].ai.state === 'input' ? '✋ Drafter braucht noch Input: ' : '👀 Drafter meldet sich: ') + done[0].title.slice(0, 50), null, 7000);
+    }, 30000);
+  }
+  // Fenster für Jobs ohne fertigen Entwurf: Stand vom Drafter, eigener Input, Entwurf anfordern
+  function openUjDrafter(id){
+    const j = uj.jobs.find(x=>x.id === id); if(!j) return;
+    const a = j.ai || {}; const working = a.state === 'working';
+    const head = working ? '⏳ Der Drafter arbeitet gerade daran.' : a.state === 'review' ? '👀 Der Drafter möchte, dass du entscheidest:' : a.state === 'failed' ? '⚠️ Der Drafter konnte keinen Entwurf schreiben:' : a.done === 'skip' || /^Drafter:/.test(j.reason || '') ? 'Der Drafter hat den Job übersprungen:' : '';
+    const why = a.state === 'review' || a.state === 'failed' || a.done === 'skip' ? (a.reason || (j.reason || '').replace(/^Drafter:\s*/, '')) : '';
+    openErnModal(`<div class="modal-title">${escapeHtml(j.title)}</div>
+      ${head ? `<div class="uj-ai-box" style="background:rgba(158,203,255,.06);border-color:rgba(158,203,255,.3);"><b style="color:#bcdcff;">${head}</b>${why ? `<div style="margin-top:4px;font-size:13.5px;line-height:1.45;">${escapeHtml(why)}</div>` : ''}</div>` : ''}
+      ${a.details ? `<details class="uj-notes"><summary>Details vom Drafter</summary><div class="uj-notes-body">${ujNotesHtml(a.details)}</div></details>` : ''}
+      <div class="step-label" style="margin-top:14px;">Dein Input (optional)</div>
+      <textarea id="ujAiIn" style="width:100%;min-height:90px;" placeholder="Was soll der Drafter wissen? z. B. „Bewirb dich trotzdem, Fokus auf Webflow-Redesign“">${escapeHtml(working ? (a.req_text || '') : '')}</textarea>
+      <div class="hint" style="margin:6px 0 0;">Der Drafter öffnet den Job auf Upwork, hält sich an alle Regeln aus deinem Setup und schreibt den Entwurf. Dauert meist 2–5 Minuten, danach kommt eine Push-Nachricht.</div>
+      <div class="uj-actions" style="margin-top:12px;display:flex;flex-wrap:wrap;">
+        <button type="button" class="uj-btn uj-yes" id="ujAiGo">${working ? 'Auftrag aktualisieren' : 'Entwurf schreiben lassen'}</button>
+        ${working ? '<button type="button" class="uj-btn" id="ujAiCancel">Zurückziehen</button>' : ''}
+        ${j.url ? `<a class="uj-btn uj-open" href="${escapeHtml(j.app_url || j.url)}" target="_blank" rel="noopener">${j.app_url ? 'In Upwork ↗' : 'Job öffnen ↗'}</a>` : ''}
+      </div>
+      <div class="uj-links" style="margin-top:10px;"><a href="#" id="ujAiChat">Stattdessen im Claude-Chat schreiben</a></div>`);
+    const c = ernModalCard();
+    c.querySelector('#ujAiGo').onclick = async e=>{ const v = c.querySelector('#ujAiIn').value.trim(); e.target.disabled = true; if(await ujAiRequest(id, v ? 'redraft' : 'draft', v)) closeErnModal(); else e.target.disabled = false; };
+    const cx = c.querySelector('#ujAiCancel'); if(cx) cx.onclick = async ()=>{ if(await ujAiRequest(id, 'cancel')) closeErnModal(); };
+    c.querySelector('#ujAiChat').onclick = e=>{ e.preventDefault(); closeErnModal(); ujOpenClaudeChat(id); };
+  }
   async function ujOpenClaude(id, win){
+    if(ujDrafterOn()){ const j = uj.jobs.find(x=>x.id === id); if(j && j.url){ if(win && !win.closed) try{ win.close(); }catch(e){} openUjDrafter(id); return; } }
+    return ujOpenClaudeChat(id, win);
+  }
+  async function ujOpenClaudeChat(id, win){
     const j = uj.jobs.find(x=>x.id === id); if(!j || !j.url) return;
     const prompt = `Nutze den Upwork-Connector und meinen Skill „Upwork-Proposals“.\n\nLies diesen Job vollständig (Beschreibung, Screening-Fragen, Kundeninfos): ${j.url}\nTitel: ${j.title}\n\nWähle mein passendes Template, schreib das Proposal und beantworte die Screening-Fragen. Speichere den fertigen Entwurf mit dem Kongrow-Connector (save_proposal_draft) in Kongrow – nicht bei Upwork einreichen, das mache ich selbst.`;
     let copied = false; try{ await navigator.clipboard.writeText(prompt); copied = true; }catch(e){}
@@ -12720,6 +12795,11 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     const qa = Array.isArray(j.draft_answers) ? j.draft_answers.map(x=>({ question:x.question || '', answer:x.answer || '' })) : [];
     openErnModal(`<div class="uj-title-row"><div class="modal-title uj-prop-title" id="ujPropTitle">${escapeHtml(j.title)}</div><button type="button" class="uj-title-edit" id="ujTitleEdit" aria-label="Titel bearbeiten">✎</button></div>
       ${j.draft_notes ? `<details class="uj-notes"><summary>Hinweise von Claude</summary><div class="uj-notes-body">${ujNotesHtml(j.draft_notes)}</div></details>` : ''}
+      ${j.ai && j.ai.details ? `<details class="uj-notes"><summary>Details vom Drafter</summary><div class="uj-notes-body">${ujNotesHtml(j.ai.details)}</div></details>` : ''}
+      ${j.ai && j.ai.state === 'working' ? `<div class="uj-ai-line working">⏳ Der Drafter schreibt den Entwurf gerade neu. Du bekommst eine Push-Nachricht.</div>` : ''}
+      ${j.ai && j.ai.needs && j.ai.state === 'input' ? `<div class="uj-ai-box"><b>✋ Dein Input nötig</b><div style="margin-top:4px;font-size:13.5px;line-height:1.45;">${escapeHtml(j.ai.needs)}</div>
+          <textarea id="ujAiIn" placeholder="Deine Antwort, z. B. „Ja, ich bin ab sofort verfügbar, US-Zeiten bis 18 Uhr PST gehen“"></textarea>
+          <div class="uj-actions" style="margin-top:6px;"><button type="button" class="uj-btn uj-yes" id="ujAiSend">Mit meinem Input neu schreiben</button></div></div>` : ''}
       <div class="step-label" style="margin-top:10px;">Proposal</div>
       <textarea id="ujPropText" class="uj-prop-text">${escapeHtml(j.draft || '')}</textarea>
       <div class="uj-actions"><button type="button" class="uj-btn" id="ujPfBtn">Portfolio +</button></div>
@@ -12731,7 +12811,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
           <textarea class="uj-a" data-qa="${i}">${escapeHtml(x.answer)}</textarea>
           <div class="uj-actions" style="margin-top:6px;"><button type="button" class="uj-btn" data-qcopy="${i}">Antwort ${i + 1} kopieren</button></div></div>`).join('') : ''}
       <div class="hint" id="ujPropSaved" style="margin:10px 0 0;min-height:1em;"></div>
-      <div class="uj-actions" style="margin-top:6px;">${j.status !== 'beworben' ? `<button type="button" class="uj-btn uj-yes" id="ujPropDone">✓ Beworben</button>` : ''}<button type="button" class="uj-btn uj-ai" id="ujPropAi">Neu von Claude</button></div>`);
+      <div class="uj-actions" style="margin-top:6px;">${j.status !== 'beworben' ? `<button type="button" class="uj-btn uj-yes" id="ujPropDone">✓ Beworben</button>` : ''}<button type="button" class="uj-btn uj-ai" id="ujPropAi">${ujDrafterOn() ? 'Neu schreiben lassen' : 'Neu von Claude'}</button></div>`);
     const card = ernModalCard();
     const t = card.querySelector('#ujPropText'), info = card.querySelector('#ujPropSaved');
     const cur = ()=>qa.map((x, i)=>({ question:x.question, answer: card.querySelector('[data-qa="' + i + '"]').value }));
@@ -12766,6 +12846,8 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     card.querySelectorAll('[data-qcopy]').forEach(b=>b.onclick = ()=>{ save(); ujCopy(card.querySelector('[data-qa="' + b.dataset.qcopy + '"]').value, 'Antwort ' + (+b.dataset.qcopy + 1) + ' kopiert ✓'); });
     const done = card.querySelector('#ujPropDone'); if(done) done.onclick = async ()=>{ await save(); closeErnModal(); ujSetStatus(id, 'beworben'); };
     card.querySelector('#ujPropAi').onclick = ()=>{ save(); ujOpenClaude(id); };
+    const aiSend = card.querySelector('#ujAiSend');
+    if(aiSend) aiSend.onclick = async ()=>{ const v = card.querySelector('#ujAiIn').value.trim(); if(!v){ kgUndoToast('Schreib kurz deine Antwort für den Drafter'); return; } await save(); aiSend.disabled = true; if(await ujAiRequest(id, 'redraft', v)) closeErnModal(); else aiSend.disabled = false; };
     card.querySelector('[data-x]').addEventListener('click', ()=>{ save(); renderUpJobs(); });
   }
   // Portfolio-Shortcut: Link an der Cursor-Stelle einsetzen bzw. den Platzhalter dort ersetzen

@@ -39,7 +39,8 @@ if ($type === 'slack' || $type === 'upwork') {
       $r = uw_fetch_new($u);
       if ($r['error']) echo date('c') . ' upwork: ' . $r['error'] . "\n";
       else echo date('c') . ' upwork: ' . count($r['new']) . ' neu, ' . $r['filtered'] . " aussortiert\n";
-      if ($r['new'] && n_on($p, 'upwork')) $upMsgs = array_merge($upMsgs, uw_push_messages($r['new']));
+      // läuft der Server-Drafter, meldet er sich selbst mit dem Ergebnis (Entwurf, Input nötig, prüfen) – dann hier keine zweite Push-Nachricht pro Job
+      if ($r['new'] && n_on($p, 'upwork') && !uw_drafter_active($u)) $upMsgs = array_merge($upMsgs, uw_push_messages($r['new']));
     } catch (Throwable $e) { echo 'Upwork-Fehler: ' . $e->getMessage() . "\n"; }
     // Zuverlässigkeit: Sheet-Einträge nachholen, fehlende Claude-Entwürfe melden, einmal am Tag Selbsttest
     try { $q = uw_sheet_queue_run($u); if ($q['done'] || $q['left']) echo date('c') . " sheet-queue: {$q['done']} nachgetragen, {$q['left']} offen\n"; } catch (Throwable $e) { echo 'Sheet-Queue-Fehler: ' . $e->getMessage() . "\n"; }
