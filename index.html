@@ -1822,6 +1822,7 @@
 .reise-typ{ display:flex; gap:6px; margin:10px 0; }
 .reise-typ button{ flex:1; border:1px solid rgba(255,255,255,.1); background:transparent; color:inherit; border-radius:12px; padding:9px 6px; font-size:13px; font-weight:600; cursor:pointer; }
 .reise-typ button.on{ border-color:var(--forest); background:rgba(34,227,211,.1); color:var(--forest); }
+.reise-tiles{ filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.35); }
 .leaflet-bar a{ background:#0f1719 !important; color:#e8f0ef !important; border-color:rgba(255,255,255,.1) !important; }
 .leaflet-control-attribution{ background:rgba(8,14,16,.7) !important; color:#7d8a8c !important; }
 .leaflet-control-attribution a{ color:#9fb !important; }
@@ -11922,7 +11923,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     try{ await loadLeaflet(); }catch(e){ document.getElementById('reiseMap').innerHTML = '<div class="empty" style="padding:40px;">' + escapeHtml(e.message) + '</div>'; return; }
     if(!rs.map){
       rs.map = L.map('reiseMap', { worldCopyJump:true, zoomControl:true, attributionControl:true, minZoom:1 }).setView([30, 10], 2);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:18, attribution:'© OpenStreetMap, © CARTO' }).addTo(rs.map);
+      // OpenStreetMap-Kacheln ohne API-Key, per Filter dunkel eingefärbt (CARTO verlangt inzwischen einen Key)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, className:'reise-tiles', attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(rs.map);
     }
     setTimeout(()=>{ rs.map.invalidateSize(); renderReiseMap(); }, 60);
   }
