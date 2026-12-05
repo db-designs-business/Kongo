@@ -706,7 +706,10 @@
   .wo-ex-name{ font-size:16.5px; font-weight:700; }
   .wo-ex-meta{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
   .wo-sets{ margin-top:10px; }
-  .wo-row{ display:grid; grid-template-columns:34px 1fr 1fr 44px; gap:8px; align-items:center; padding:4px 0; }
+  .wo-row{ display:grid; grid-template-columns:30px 1fr 1fr 62px 44px; gap:7px; align-items:center; padding:4px 0; }
+  .wo-last{ border:0; background:transparent; color:var(--ink-soft); font-size:12.5px; font-weight:600; text-align:center; padding:6px 0; cursor:pointer; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .wo-last:empty::after{ content:'–'; opacity:.5; }
+  .wo-row input::placeholder{ color:#5C6568; font-weight:600; }
   .wo-row-h span{ font-size:11px; color:var(--ink-soft); letter-spacing:.08em; text-transform:uppercase; }
   .wo-row input{ width:100%; min-width:0; text-align:center; padding:10px 6px; font-weight:700; }
   .wo-n{ text-align:center; color:var(--ink-soft); font-weight:700; }
@@ -1076,14 +1079,15 @@
     #routinePausedBanner{ left:var(--side-w) !important; bottom:0 !important; }
     .xp-toast{ bottom:24px !important; }
     /* Startseite: zweispaltig */
-    #panelHome{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"dailys termine" "dailys ziele" "aufg ziele" "links links"; gap:0 22px; align-items:start; }
+    #panelHome{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"dailys termine" "dailys ziele" "aufg vision" "links links"; gap:0 22px; align-items:start; }
+    #homeVisionCard{ grid-area:vision; display:block !important; }
     #homeTermineCard{ grid-area:termine; }
     #panelHome[style*="none"]{ display:none; }
     #prioCard{ grid-area:dailys; }
     #homeZieleCard{ grid-area:ziele; }
     #homeAufgabenCard{ grid-area:aufg; }
     #panelHome > .home-links{ grid-area:links; }
-    #panelHome > :not(#prioCard):not(#homeZieleCard):not(#homeAufgabenCard):not(#homeTermineCard):not(.home-links){ grid-column:1 / -1; }
+    #panelHome > :not(#prioCard):not(#homeZieleCard):not(#homeAufgabenCard):not(#homeTermineCard):not(#homeVisionCard):not(.home-links){ grid-column:1 / -1; }
     .home-links{ grid-template-columns:repeat(3, minmax(0,1fr)); }
     /* Vollbild-Abläufe mittig statt über die ganze Breite */
     .modal-overlay.kg-full > div{ max-width:780px; width:100%; margin-left:auto !important; margin-right:auto !important; }
@@ -1091,7 +1095,7 @@
     .card:hover{ border-color:rgba(255,255,255,.1); }
   }
   @media (min-width:1400px){
-    #panelHome{ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr); grid-template-areas:"dailys termine ziele" "dailys aufg ziele" "links links links"; }
+    #panelHome{ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr); grid-template-areas:"dailys termine ziele" "dailys aufg vision" "links links links"; }
   }
   /* ---------- Kalender ---------- */
   .cal-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -1764,6 +1768,65 @@
 .coach-dlg .coach-dlg-in{ min-height:72px; margin-top:8px; }
 .coach-dlg-du{ margin-top:12px; padding:10px 12px; border-radius:14px; background:rgba(127,127,127,.12); font-size:14px; white-space:pre-wrap; }
 .coach-dlg-coach{ margin-top:8px; padding:2px 2px 0; font-size:14.5px; line-height:1.5; }
+.lq-due{ font-size:13.5px; line-height:1.45; padding:10px 12px; border-radius:12px; background:rgba(34,227,211,.08); margin:8px 0 4px; }
+/* ---------- Vision Board ---------- */
+#homeVisionCard{ display:none; }
+.vb-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.vb-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.vb-tile{ position:relative; border-radius:14px; overflow:hidden; background:#0d1416; aspect-ratio:4/3; cursor:pointer; }
+.vb-tile.wide{ grid-column:1 / -1; aspect-ratio:16/9; }
+.vb-tile img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform 6s ease; }
+.vb-tile:hover img{ transform:scale(1.06); }
+.vb-tile span{ position:absolute; left:0; right:0; bottom:0; padding:22px 10px 8px; font-size:12.5px; font-weight:700; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.75)); text-shadow:0 1px 2px rgba(0,0,0,.5); }
+.vb-empty{ text-align:center; padding:18px 6px; }
+.vb-mgr-list{ display:flex; flex-direction:column; gap:10px; margin:12px 0; }
+.vb-mgr-item{ display:grid; grid-template-columns:64px 1fr auto; gap:10px; align-items:center; }
+.vb-mgr-item img{ width:64px; height:64px; object-fit:cover; border-radius:10px; }
+.vb-mgr-item input{ margin:0; }
+.vb-mgr-btns{ display:flex; gap:2px; }
+.vb-mgr-btns button{ border:0; background:transparent; color:var(--ink-soft); font-size:16px; padding:6px; cursor:pointer; }
+.vb-intro{ position:fixed; inset:0; z-index:999; background:#000; opacity:0; transition:opacity .45s ease; }
+.vb-intro.on{ opacity:1; }
+.vb-intro img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .7s ease; transform:scale(1.02); }
+.vb-intro img.on{ opacity:1; animation:vbZoom 3.2s ease-out forwards; }
+@keyframes vbZoom{ from{ transform:scale(1.02); } to{ transform:scale(1.12); } }
+.vb-intro-cap{ position:absolute; left:0; right:0; bottom:0; padding:60px 24px calc(34px + env(safe-area-inset-bottom)); background:linear-gradient(transparent, rgba(0,0,0,.8)); color:#fff; font-size:24px; font-weight:800; line-height:1.2; letter-spacing:-.01em; }
+.vb-intro-cap small{ display:block; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--forest); margin-bottom:8px; font-weight:700; }
+.vb-intro-bars{ position:absolute; top:calc(12px + env(safe-area-inset-top)); left:12px; right:12px; display:flex; gap:4px; }
+.vb-intro-bars i{ flex:1; height:2.5px; border-radius:2px; background:rgba(255,255,255,.25); overflow:hidden; }
+.vb-intro-bars i b{ display:block; height:100%; width:0; background:#fff; }
+@media (prefers-reduced-motion: reduce){ .vb-intro img.on{ animation:none; } }
+/* ---------- Reisen ---------- */
+.reise-stats{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+.reise-stat{ background:var(--card, rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:10px 8px; text-align:center; }
+.reise-stat b{ display:block; font-size:22px; font-weight:800; color:var(--forest); font-variant-numeric:tabular-nums; }
+.reise-stat span{ font-size:11px; color:var(--ink-soft); }
+.reise-mapwrap{ position:relative; border-radius:18px; overflow:hidden; border:1px solid rgba(255,255,255,.07); margin-bottom:16px; }
+#reiseMap{ height:min(62vh, 560px); background:#0b1214; }
+.reise-mode{ position:absolute; top:10px; right:10px; z-index:500; display:flex; background:rgba(8,14,16,.85); border:1px solid rgba(255,255,255,.1); border-radius:999px; padding:3px; backdrop-filter:blur(8px); }
+.reise-mode button{ border:0; background:transparent; color:var(--ink-soft); font-size:12.5px; font-weight:700; padding:7px 11px; border-radius:999px; cursor:pointer; }
+.reise-mode button.on{ background:var(--forest); color:#04201d; }
+.reise-pin{ width:14px; height:14px; border-radius:50%; background:var(--forest); border:2px solid #04201d; box-shadow:0 0 10px var(--forest-glow, rgba(34,227,211,.6)); }
+.reise-pin.wunsch{ background:#f5b942; box-shadow:0 0 10px rgba(245,185,66,.6); }
+.reise-pin.heim{ background:#fff; box-shadow:0 0 12px rgba(255,255,255,.7); }
+.reise-country{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); font-weight:700; margin:16px 0 6px; }
+.reise-item{ display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.05); cursor:pointer; }
+.reise-item b{ font-size:15px; }
+.reise-item small{ color:var(--ink-soft); font-size:12.5px; margin-left:auto; white-space:nowrap; }
+.reise-in{ width:100%; font-family:var(--font); font-size:16px; color:var(--ink); background:rgba(0,0,0,.35); border:1px solid var(--line-soft); border-radius:12px; padding:12px 14px; color-scheme:dark; margin-top:6px; }
+.reise-lbl{ display:block; font-size:13px; color:var(--ink-soft); margin:6px 0 10px; }
+.reise-results{ display:flex; flex-direction:column; gap:4px; margin:8px 0; }
+.reise-results button{ text-align:left; border:1px solid rgba(255,255,255,.08); background:transparent; color:inherit; border-radius:12px; padding:10px 12px; cursor:pointer; font-size:14px; }
+.reise-results button small{ display:block; color:var(--ink-soft); font-size:12px; margin-top:2px; }
+.reise-results button.on{ border-color:var(--forest); background:rgba(34,227,211,.08); }
+.reise-typ{ display:flex; gap:6px; margin:10px 0; }
+.reise-typ button{ flex:1; border:1px solid rgba(255,255,255,.1); background:transparent; color:inherit; border-radius:12px; padding:9px 6px; font-size:13px; font-weight:600; cursor:pointer; }
+.reise-typ button.on{ border-color:var(--forest); background:rgba(34,227,211,.1); color:var(--forest); }
+.leaflet-bar a{ background:#0f1719 !important; color:#e8f0ef !important; border-color:rgba(255,255,255,.1) !important; }
+.leaflet-control-attribution{ background:rgba(8,14,16,.7) !important; color:#7d8a8c !important; }
+.leaflet-control-attribution a{ color:#9fb !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip{ background:#0f1719 !important; color:#e8f0ef !important; }
+.leaflet-container a.leaflet-popup-close-button{ color:#9aa !important; }
 </style>
 </head>
 <body>
@@ -1854,6 +1917,9 @@
       <div class="nav-group">Planen & Auswerten</div>
       <button type="button" class="nav-menu-item" data-tab="ziele">Ziele</button>
       <button type="button" class="nav-menu-item" data-tab="fortschritt">Fortschritt</button>
+      <div class="nav-group">Leben</div>
+      <button type="button" class="nav-menu-item" id="navVision">🌄 Vision Board</button>
+      <button type="button" class="nav-menu-item" data-tab="reisen">✈️ Reisen</button>
       <div class="nav-group">BDRIVEN</div>
       <button type="button" class="nav-menu-item" data-tab="crm">CRM</button>
       <button type="button" class="nav-menu-item" data-tab="upwork">Upwork</button>
@@ -1904,6 +1970,8 @@
       </div>
       <div id="homeAufgabenList"><div class="loading">Lade ...</div></div>
     </div>
+
+    <div class="card" id="homeVisionCard"></div>
 
 
     <div class="home-links" id="homeLinks" style="display:none;">
@@ -2416,6 +2484,16 @@
       </div>
       <div id="upBody"><div class="loading">Lade ...</div></div>
     </div>
+  </div>
+
+  <div id="panelReisen" style="display:none;">
+    <div class="aufg-head"><h1>Reisen</h1><button type="button" class="crm-add" id="reiseAddBtn">+ Ort</button></div>
+    <div id="reiseStats" class="reise-stats"></div>
+    <div class="reise-mapwrap">
+      <div id="reiseMap"></div>
+      <div class="reise-mode" id="reiseMode"><button type="button" data-m="pins">📍 Pins</button><button type="button" data-m="linien">✈️ Fluglinien</button></div>
+    </div>
+    <div id="reiseList"></div>
   </div>
 
   <div id="panelCrm" style="display:none;">
@@ -3385,7 +3463,7 @@
   const panelKoerper = document.getElementById('panelKoerper');
   const panelAktivitaeten = document.getElementById('panelAktivitaeten');
 
-  const panels = { home: panelHome, work: panelWork, reflexion: panelReflexion, routinen: panelRoutinen, ziele: panelZiele, affirmationen: panelAffirmationen, wutjournal: panelWutjournal, satzergaenzung: panelSatzergaenzung, sprechuebung: panelSprechuebung, worksheets: panelWorksheets, lesen: panelLesen, aktivitaeten: panelAktivitaeten, aufgaben: panelAufgaben, koerper: panelKoerper, kalender: document.getElementById('panelKalender'), fortschritt: document.getElementById('panelFortschritt'), nachrichten: document.getElementById('panelNachrichten'), upwork: document.getElementById('panelUpwork'), crm: document.getElementById('panelCrm') };
+  const panels = { home: panelHome, work: panelWork, reflexion: panelReflexion, routinen: panelRoutinen, ziele: panelZiele, affirmationen: panelAffirmationen, wutjournal: panelWutjournal, satzergaenzung: panelSatzergaenzung, sprechuebung: panelSprechuebung, worksheets: panelWorksheets, lesen: panelLesen, aktivitaeten: panelAktivitaeten, aufgaben: panelAufgaben, koerper: panelKoerper, kalender: document.getElementById('panelKalender'), fortschritt: document.getElementById('panelFortschritt'), nachrichten: document.getElementById('panelNachrichten'), upwork: document.getElementById('panelUpwork'), crm: document.getElementById('panelCrm'), reisen: document.getElementById('panelReisen') };
 
   const AKTIVITAETEN_TABS = ['sprechuebung','lesen','work','affirmationen','wutjournal','satzergaenzung','worksheets'];
   // Zurück-Buttons nur für Aktivitäten-Unterseiten (Start erreicht man über die Bottom-Bar)
@@ -7514,6 +7592,7 @@
   // Aktuelles Buch oben (antippen = Dashboard)
   function renderLesenHero(){
     const el = document.getElementById('lesenHero'); if(!el) return;
+    if(!lesenSR && !renderLesenHero.srReq){ renderLesenHero.srReq = 1; lesenSRLoad().then(()=>renderLesenHero()).catch(()=>{}); }
     const b = lesenBooks.find(x=>x.id === lesenBookId);
     if(!b){ el.innerHTML = `<div class="card lesen-hero-empty"><div class="hint" style="margin:0 0 12px;">Noch kein Buch. Leg dein erstes an.</div><button type="button" class="primary" id="lesenHeroAdd">+ Buch hinzufügen</button></div>`;
       el.querySelector('#lesenHeroAdd').onclick = lesenOpenNewBook; return; }
@@ -7530,7 +7609,7 @@
         </div>
       </div>
       ${lesenActive ? '' : `<button type="button" class="primary lesen-start" id="lesenStartBtn">${running ? 'Session fortsetzen' : '▶ 25-Min-Session starten'}</button>`}
-      ${lesenActive || !lesenQuizPool().length ? '' : `<button type="button" class="ghost lesen-quiz-btn" id="lesenQuizBtn">🧠 Quiz aus allen Notizen</button>`}`;
+      ${lesenActive || !lesenQuizPool().length ? '' : `<button type="button" class="ghost lesen-quiz-btn" id="lesenQuizBtn">🧠 Quiz aus allen Notizen${lesenSR && lesenSRDue().length ? ` · <b>${lesenSRDue().length} fällig</b>` : ''}</button>`}`;
     el.querySelector('#lesenHeroCard').onclick = ()=>openLesenDash(b.id);
     const qb = el.querySelector('#lesenQuizBtn'); if(qb) qb.onclick = openLesenQuiz;
     const sb = el.querySelector('#lesenStartBtn');
@@ -7830,11 +7909,36 @@
   }
 
   /* ----- Quiz: zufällige Fragen aus allen Notizen ----- */
+  /* Wiederholung mit Abständen: jede Notiz hat eine Stufe; richtig -> nächste Stufe (1, 3, 7, 30, 90 Tage), falsch -> morgen wieder */
+  const TABLE_LESEN_SR = 'tblKgLesenSR00001';
+  const SR_DAYS = [1, 3, 7, 30, 90];
+  let lesenSR = null;   // { entryId: { id, stufe, next } }
+  async function lesenSRLoad(force){
+    if(lesenSR && !force) return lesenSR;
+    const rows = await (force ? airtableListFresh(TABLE_LESEN_SR, LESEN_BASE_ID) : airtableList(TABLE_LESEN_SR, LESEN_BASE_ID)).catch(()=>[]);
+    lesenSR = {}; rows.forEach(r=>{ const f = r.fields || {}; if(f['EntryId']) lesenSR[f['EntryId']] = { id:r.id, stufe:+f['Stufe'] || 0, next:f['Next'] || '' }; });
+    return lesenSR;
+  }
+  function lesenSRDue(){ const t = todayStr(); return lesenQuizPool().filter(e=>lesenSR && lesenSR[e.id] && lesenSR[e.id].next && lesenSR[e.id].next <= t); }
+  async function lesenSRUpdate(entryId, score){   // score: 2 richtig, 1 teilweise, 0 falsch
+    const cur = (lesenSR || {})[entryId];
+    const stufe = score === 2 ? Math.min((cur ? cur.stufe : -1) + 1, SR_DAYS.length - 1) : score === 1 ? Math.max(0, (cur ? cur.stufe : 0) - 1) : 0;
+    const next = shiftDay(todayStr(), score === 0 ? 1 : SR_DAYS[stufe]);
+    const fields = { 'EntryId': entryId, 'Stufe': stufe, 'Next': next, 'Letzte': todayStr() };
+    try{
+      if(cur && cur.id) await airtableFetch(TABLE_LESEN_SR + '/' + cur.id, { method:'PATCH', body: JSON.stringify({ fields }) }, LESEN_BASE_ID);
+      else { const id = await airtableCreate(TABLE_LESEN_SR, fields, LESEN_BASE_ID); lesenSR[entryId] = { id }; }
+      Object.assign(lesenSR[entryId], { stufe, next });
+    }catch(e){}
+  }
   function lesenQuizPool(){ return lesenEntries.filter(e=>(e.typ === 'Notiz' || e.typ === 'Zitat' || e.typ === 'Zusammenfassung') && (e.text || '').trim().length > 8); }
-  function openLesenQuiz(){
+  async function openLesenQuiz(){
     let n = 5; try{ n = +localStorage.getItem('kongrow_quiz_n') || 5; }catch(e){}
+    await lesenSRLoad(true);
+    const due = lesenSRDue().length;
     openErnModal(`<div class="modal-title">🧠 Quiz</div>
-      <div class="modal-sub">Zufällige Fragen aus all deinen Notizen. Antworte aus dem Kopf, ohne nachzuschauen.</div>
+      <div class="modal-sub">Fragen aus all deinen Notizen. Antworte aus dem Kopf, ohne nachzuschauen.</div>
+      <div class="lq-due">${due ? `🔁 <b>${due}</b> ${due === 1 ? 'Notiz ist' : 'Notizen sind'} heute zur Wiederholung dran und ${due === 1 ? 'kommt' : 'kommen'} zuerst dran.` : '🔁 Heute ist nichts zur Wiederholung fällig. Es kommen neue Notizen dran.'}</div>
       <div id="lqBody">
         <div class="step-label" style="margin-top:6px;">Wie viele Fragen?</div>
         <div class="lq-count">${[3,5,10].map(k=>`<button type="button" class="lq-n${k === n ? ' on' : ''}" data-n="${k}">${k}</button>`).join('')}</div>
@@ -7848,9 +7952,14 @@
   async function lesenQuizRun(n){
     const card = ernModalCard(), body = card.querySelector('#lqBody'), st = card.querySelector('#lqStatus');
     const btn = card.querySelector('#lqStart'); if(btn.disabled) return; btn.disabled = true;
-    const pool = lesenQuizPool().slice();
-    for(let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    const picks = pool.slice(0, n);
+    // Reihenfolge: fällige Wiederholungen, dann noch nie abgefragte, dann der Rest (jeweils zufällig)
+    await lesenSRLoad();
+    const shuffle = a=>{ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const all = lesenQuizPool(), t0 = todayStr();
+    const dueL = shuffle(all.filter(e=>lesenSR[e.id] && lesenSR[e.id].next && lesenSR[e.id].next <= t0));
+    const fresh = shuffle(all.filter(e=>!lesenSR[e.id]));
+    const rest = shuffle(all.filter(e=>lesenSR[e.id] && !(lesenSR[e.id].next <= t0)));
+    const picks = dueL.concat(fresh, rest).slice(0, n);
     const bookOf = e=>{ const b = lesenBooks.find(x=>x.id === e.bookId); return b ? b.titel : 'Unbekanntes Buch'; };
     const material = picks.map((e, i)=>'[' + (i + 1) + '] Buch: ' + bookOf(e) + (e.kapitel ? ' · Kapitel: ' + e.kapitel : '') + ' · ' + e.typ + ':\n' + e.text.slice(0, 1500)).join('\n\n');
     st.textContent = 'Die KI überlegt Fragen ...';
@@ -7860,11 +7969,11 @@
       const m = reply.match(/\[[\s\S]*\]/);
       if(m){ try{ qs = JSON.parse(m[0]).map(x=>typeof x === 'string' ? { frage:x } : x).filter(x=>x && x.frage); }catch(e){} }
       if(!qs.length) throw new Error('Keine Fragen erhalten');
-      qs = qs.slice(0, n).map((x, i)=>{ const e = picks[(+x.nr || i + 1) - 1] || picks[i % picks.length]; return { frage: String(x.frage), buch: bookOf(e) }; });
+      qs = qs.slice(0, n).map((x, i)=>{ const e = picks[(+x.nr || i + 1) - 1] || picks[i % picks.length]; return { frage: String(x.frage), buch: bookOf(e), entryId: e.id, wdh: !!(lesenSR[e.id] && lesenSR[e.id].next && lesenSR[e.id].next <= t0) }; });
     }catch(e){ st.textContent = 'Fehler: ' + e.message; btn.disabled = false; return; }
     st.textContent = '';
     body.innerHTML = qs.map((q, i)=>`<div class="turn-title" style="margin-top:16px;">${i + 1}. ${escapeHtml(q.frage)}</div>
-      <div class="lq-book">📖 ${escapeHtml(q.buch)}</div>
+      <div class="lq-book">📖 ${escapeHtml(q.buch)}${q.wdh ? ' · 🔁 Wiederholung' : ''}</div>
       <textarea class="lesen-answer lq-a" placeholder="Deine Antwort ..." style="min-height:80px;"></textarea>`).join('') +
       `<div id="lqFeedback"></div><button type="button" class="primary" id="lqEval" style="width:100%;margin-top:14px;">Auswerten</button>`;
     card.scrollTop = 0;
@@ -7877,10 +7986,21 @@
       const qa = qs.map((q, i)=>'Frage ' + (i + 1) + ' (' + q.buch + '): ' + q.frage + '\nMeine Antwort: ' + (answers[i] || '(keine Antwort)')).join('\n\n');
       let fb = '';
       try{
-        fb = await callClaudeCoach('Du bist ein freundlicher, direkter Lern-Coach. Hier sind meine Notizen und ' + qs.length + ' Fragen mit meinen Antworten. Sage mir pro Frage kurz: was ich richtig hatte und was gefehlt hat (laut Notizen). Schließe mit einem Satz, was ich mir nochmal verinnerlichen sollte. Kurz, Deutsch, einfache Markdown-Formatierung.\n\nNOTIZEN:\n' + material + '\n\n' + qa);
+        fb = await callClaudeCoach('Du bist ein freundlicher, direkter Lern-Coach. Hier sind meine Notizen und ' + qs.length + ' Fragen mit meinen Antworten. Sage mir pro Frage kurz: was ich richtig hatte und was gefehlt hat (laut Notizen). Schließe mit einem Satz, was ich mir nochmal verinnerlichen sollte. Kurz, Deutsch, einfache Markdown-Formatierung. Ganz am Ende, in einer eigenen letzten Zeile: BEWERTUNG: gefolgt von einer Zahl pro Frage in Reihenfolge, durch Komma getrennt (2 = richtig, 1 = teilweise, 0 = falsch oder keine Antwort), z. B. BEWERTUNG: 2,1,0\n\nNOTIZEN:\n' + material + '\n\n' + qa);
       }catch(e){ st.textContent = 'Auswertung fehlgeschlagen: ' + e.message; evalBtn.disabled = false; return; }
+      // Bewertung auslesen, aus dem Text entfernen und die Wiederholungs-Termine setzen
+      const bm = fb.match(/\n?\**BEWERTUNG:?\**\s*([0-2](?:\s*,\s*[0-2])*)\s*$/i);
+      let srNote = '';
+      if(bm){
+        fb = fb.slice(0, bm.index).trim();
+        const sc = bm[1].split(',').map(x=>+x.trim());
+        const best = {}; qs.forEach((q, i)=>{ const v = answers[i] ? (sc[i] ?? 0) : 0; best[q.entryId] = Math.min(best[q.entryId] ?? 2, v); });
+        Object.entries(best).forEach(([id, v])=>lesenSRUpdate(id, v));
+        const ok = Object.values(best).filter(v=>v === 2).length, bad = Object.values(best).filter(v=>v === 0).length;
+        srNote = `<div class="lq-due" style="margin-top:12px;">🔁 ${ok} sitzen, ${Object.keys(best).length - ok - bad} teilweise, ${bad} kommen morgen wieder. Richtige Notizen kommen später wieder (1, 3, 7, 30, 90 Tage).</div>`;
+      }
       st.textContent = '';
-      body.querySelector('#lqFeedback').innerHTML = `<div class="card" style="margin-top:14px;">${renderSimpleMarkdown(fb)}</div>`;
+      body.querySelector('#lqFeedback').innerHTML = `<div class="card" style="margin-top:14px;">${renderSimpleMarkdown(fb)}</div>` + srNote;
       evalBtn.style.display = 'none';
       body.querySelectorAll('.lq-a').forEach(t=>{ t.readOnly = true; t.classList.add('lesen-answer-done'); });
       const baseText = qa + '\n\nFeedback:\n' + fb;
@@ -10403,7 +10523,7 @@ Antworte nur mit den 3 Fokusaufgaben, eine pro Zeile, ohne Nummerierung und ohne
     const splash = document.getElementById('splash');
     if(!splash) return;
     const t0 = Date.now();
-    const hide = ()=>{ splash.classList.add('hide'); setTimeout(()=>splash.remove(), 600); };
+    const hide = ()=>{ splash.classList.add('hide'); setTimeout(()=>splash.remove(), 600); if(window.kgVisionIntro) window.kgVisionIntro(); };
     const check = ()=>{
       const ready = typeof prioLoaded !== 'undefined' && prioLoaded;
       const el = Date.now() - t0;
@@ -11612,6 +11732,253 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     body.querySelectorAll('[data-s-del]').forEach(b=>b.onclick = async ()=>{ if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Wirklich?'; return; } await kgApi('slack.php?action=disconnect', { team_id:b.dataset.sDel }).catch(()=>{}); msg.loadedAt = 0; renderConnections(); });
   }
 
+  /* =========================================================
+     VISION BOARD
+     ========================================================= */
+  const vb = { items:null };
+  const vbSrc = id=>API_BASE + 'vision.php?action=img&id=' + encodeURIComponent(id);
+  async function vbLoad(force){
+    if(vb.items && !force) return vb.items;
+    try{ vb.items = (await kgApi('vision.php?action=list')).items || []; }catch(e){ vb.items = vb.items || []; }
+    return vb.items;
+  }
+  function renderHomeVision(){
+    const el = document.getElementById('homeVisionCard'); if(!el) return;
+    const it = vb.items || [];
+    const show = it.slice(0, 5);
+    // Mosaik: abwechselnd breite und normale Kacheln, damit es nicht nach Raster aussieht
+    const wide = i=>i === 0 || (i === show.length - 1 && (show.length - 1) % 2 === 1);   // erstes Bild groß, ungerades letztes auch
+    el.innerHTML = `<div class="vb-head"><div class="step-label" style="margin:0;">Vision Board</div><button type="button" class="prio-edit-toggle" id="vbEdit">${it.length ? 'Bearbeiten' : 'Anlegen'}</button></div>
+      ${it.length ? `<div class="vb-grid">${show.map((x, i)=>`<div class="vb-tile${wide(i) ? ' wide' : ''}" data-vb="${escapeHtml(x.id)}"><img src="${vbSrc(x.id)}" alt="" loading="lazy">${x.caption ? `<span>${escapeHtml(x.caption)}</span>` : ''}</div>`).join('')}</div>`
+        : `<div class="vb-empty"><div class="hint" style="margin:0 0 12px;">Bilder von dem Leben, auf das du hinarbeitest: Orte, Körper, Business, Freiheit.</div><button type="button" class="primary" id="vbEmptyAdd">Bilder hinzufügen</button></div>`}`;
+    el.querySelector('#vbEdit').onclick = openVisionManager;
+    const ea = el.querySelector('#vbEmptyAdd'); if(ea) ea.onclick = openVisionManager;
+    el.querySelectorAll('[data-vb]').forEach(t=>t.onclick = ()=>visionShow(it.findIndex(x=>x.id === t.dataset.vb), false));
+  }
+  // Bild verkleinern (max. 1600 px, JPEG), damit Upload und Laden schnell bleiben
+  function vbCompress(file){
+    return new Promise((res, rej)=>{
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = ()=>{ const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', 0.84).split(',')[1]); };
+      img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('Bild konnte nicht gelesen werden')); };
+      img.src = url;
+    });
+  }
+  async function openVisionManager(){
+    await vbLoad();
+    let introOn = true; try{ introOn = localStorage.getItem('kongrow_vb_intro') !== '0'; }catch(e){}
+    const draw = ()=>{
+      const it = vb.items;
+      openErnModal(`<div class="modal-title">🌄 Vision Board</div>
+        <div class="modal-sub">Bilder für das Leben, auf das du hinarbeitest. Am Desktop auf der Startseite, am Handy kurz nach dem Start.</div>
+        <button type="button" class="primary" id="vbAdd" style="width:100%;">+ Bilder hinzufügen</button>
+        <input type="file" id="vbFile" accept="image/*" multiple hidden>
+        <div class="vb-mgr-list">${it.map((x, i)=>`<div class="vb-mgr-item" data-id="${escapeHtml(x.id)}">
+          <img src="${vbSrc(x.id)}" alt="">
+          <input type="text" value="${escapeHtml(x.caption || '')}" placeholder="Bildunterschrift, z. B. Da Nang 2027" maxlength="120">
+          <div class="vb-mgr-btns">${i ? `<button type="button" data-up aria-label="Nach oben">↑</button>` : ''}<button type="button" data-del aria-label="Löschen">×</button></div>
+        </div>`).join('')}</div>
+        ${it.length ? '' : '<div class="hint">Noch keine Bilder.</div>'}
+        <label class="set-toggle" style="padding:8px 0 0;"><span><b>Beim Start am Handy zeigen</b><small>Kurz nach der Startanimation, höchstens alle 2 Stunden</small></span><input type="checkbox" role="switch" id="vbIntroOn" ${introOn ? 'checked' : ''}><i></i></label>
+        ${it.length ? '<button type="button" class="ghost" id="vbPlay" style="width:100%;margin-top:12px;">▶ Vollbild ansehen</button>' : ''}
+        <div class="save-status" id="vbSt"></div>`);
+      const card = ernModalCard(), st = card.querySelector('#vbSt');
+      card.querySelector('#vbAdd').onclick = ()=>card.querySelector('#vbFile').click();
+      card.querySelector('#vbFile').onchange = async e=>{
+        const files = [...e.target.files]; let n = 0;
+        for(const f of files){ st.textContent = 'Lade hoch ' + (++n) + '/' + files.length + ' ...';
+          try{ await kgApi('vision.php?action=add', { data: await vbCompress(f), caption:'' }); }catch(err){ st.textContent = err.message; } }
+        await vbLoad(true); renderHomeVision(); draw();
+      };
+      card.querySelectorAll('.vb-mgr-item').forEach(row=>{
+        const id = row.dataset.id, inp = row.querySelector('input');
+        inp.onchange = async ()=>{ const x = vb.items.find(y=>y.id === id); if(x) x.caption = inp.value.trim(); renderHomeVision(); try{ await kgApi('vision.php?action=caption', { id, caption: inp.value }); }catch(e){ st.textContent = e.message; } };
+        row.querySelector('[data-del]').onclick = async ()=>{ const i = vb.items.findIndex(y=>y.id === id); const [x] = vb.items.splice(i, 1); renderHomeVision(); draw();
+          try{ await kgApi('vision.php?action=delete', { id }); }catch(e){ vb.items.splice(i, 0, x); draw(); renderHomeVision(); } };
+        const up = row.querySelector('[data-up]'); if(up) up.onclick = async ()=>{ const i = vb.items.findIndex(y=>y.id === id); [vb.items[i - 1], vb.items[i]] = [vb.items[i], vb.items[i - 1]]; renderHomeVision(); draw();
+          kgApi('vision.php?action=order', { ids: vb.items.map(y=>y.id) }).catch(()=>{}); };
+      });
+      card.querySelector('#vbIntroOn').onchange = e=>{ try{ localStorage.setItem('kongrow_vb_intro', e.target.checked ? '1' : '0'); }catch(_){} };
+      const pl = card.querySelector('#vbPlay'); if(pl) pl.onclick = ()=>{ closeErnModal(); visionShow(0, false); };
+    };
+    draw();
+  }
+  // Vollbild-Diashow (Story-Stil). auto = kurze Version nach dem Start
+  function visionShow(start, auto){
+    const all = (vb.items || []).slice(); if(!all.length) return;
+    let list = all;
+    if(auto){ list = all.slice().sort(()=>Math.random() - .5).slice(0, 4); }
+    else if(start > 0) list = all.slice(start).concat(all.slice(0, start));
+    const per = auto ? 1700 : 3500;
+    const ov = document.createElement('div'); ov.className = 'vb-intro';
+    ov.innerHTML = list.map(x=>`<img src="${vbSrc(x.id)}" alt="">`).join('') + `<div class="vb-intro-bars">${list.map(()=>'<i><b></b></i>').join('')}</div><div class="vb-intro-cap"></div>`;
+    document.body.appendChild(ov);
+    const imgs = ov.querySelectorAll('img'), bars = ov.querySelectorAll('.vb-intro-bars b'), cap = ov.querySelector('.vb-intro-cap');
+    let i = -1, tmr = null, done = false;
+    const close = ()=>{ if(done) return; done = true; clearTimeout(tmr); ov.classList.remove('on'); setTimeout(()=>ov.remove(), 450); };
+    const step = ()=>{
+      i++; if(i >= list.length){ close(); return; }
+      imgs.forEach((im, k)=>im.classList.toggle('on', k === i));
+      bars.forEach((b, k)=>{ b.style.transition = 'none'; b.style.width = k < i ? '100%' : '0'; });
+      requestAnimationFrame(()=>{ const b = bars[i]; if(b){ b.style.transition = 'width ' + per + 'ms linear'; b.style.width = '100%'; } });
+      cap.innerHTML = list[i].caption ? `<small>Vision</small>${escapeHtml(list[i].caption)}` : '';
+      tmr = setTimeout(step, per);
+    };
+    // Antippen: rechts weiter, links zurück; am Ende oder bei Auto-Start: schließen
+    ov.onclick = e=>{ if(auto){ close(); return; } clearTimeout(tmr); if(e.clientX < innerWidth / 3 && i > 0){ i -= 2; } step(); };
+    document.addEventListener('keydown', function k(e){ if(e.key === 'Escape'){ close(); document.removeEventListener('keydown', k); } });
+    requestAnimationFrame(()=>{ ov.classList.add('on'); step(); });
+  }
+  window.kgVisionIntro = async ()=>{
+    if(innerWidth >= 1024) return;
+    try{ if(localStorage.getItem('kongrow_vb_intro') === '0') return; if(Date.now() - (+localStorage.getItem('kongrow_vb_last') || 0) < 2 * 3600e3) return; }catch(e){}
+    const it = await vbLoad(); if(!it.length) return;
+    try{ localStorage.setItem('kongrow_vb_last', String(Date.now())); }catch(e){}
+    visionShow(0, true);
+  };
+  document.getElementById('navVision').onclick = ()=>{ navMenu.style.display = 'none'; menuBtn.classList.remove('open'); openVisionManager(); };
+  authReady.then(()=>vbLoad().then(renderHomeVision));
+
+  /* =========================================================
+     REISEN: Weltkarte mit besuchten Orten
+     ========================================================= */
+  const TABLE_REISEN = 'tblKgReisen000001';
+  const REISE_HOME = { lat:49.1247, lng:8.5986, ort:'Bruchsal' };
+  const rs = { list:null, map:null, layer:null, mode:'linien' };
+  try{ rs.mode = localStorage.getItem('kongrow_reise_mode') || 'linien'; }catch(e){}
+  async function reiseLoad(force){
+    if(rs.list && !force) return rs.list;
+    const rows = await airtableList(TABLE_REISEN, ROUTINEN_BASE_ID).catch(()=>[]);
+    rs.list = rows.map(r=>{ const f = r.fields || {}; return { id:r.id, ort:f['Ort'] || '', land:f['Land'] || '', cc:(f['CC'] || '').toLowerCase(), lat:+f['Lat'], lng:+f['Lng'], datum:f['Datum'] || '', typ:f['Typ'] || 'Besucht', notiz:f['Notiz'] || '' }; })
+      .filter(x=>isFinite(x.lat) && isFinite(x.lng));
+    return rs.list;
+  }
+  function loadLeaflet(){
+    if(window.L) return Promise.resolve();
+    if(loadLeaflet.p) return loadLeaflet.p;
+    loadLeaflet.p = new Promise((res, rej)=>{
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+      const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = res; js.onerror = ()=>{ loadLeaflet.p = null; rej(new Error('Karte konnte nicht geladen werden')); }; document.head.appendChild(js);
+    });
+    return loadLeaflet.p;
+  }
+  const reiseHome = ()=>{ const h = (rs.list || []).find(x=>x.typ === 'Heimat'); return h || REISE_HOME; };
+  function kmBetween(a, b){ const R = 6371, r = Math.PI / 180; const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+  // Großkreis als geschwungene Fluglinie
+  function arcPoints(a, b, n){
+    const r = Math.PI / 180, toV = p=>[Math.cos(p.lat * r) * Math.cos(p.lng * r), Math.cos(p.lat * r) * Math.sin(p.lng * r), Math.sin(p.lat * r)];
+    const A = toV(a), B = toV(b), d = Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]));
+    if(d < 1e-6) return [[a.lat, a.lng], [b.lat, b.lng]];
+    const pts = []; let prevLng = null;
+    for(let i = 0; i <= n; i++){ const f = i / n, s1 = Math.sin((1 - f) * d) / Math.sin(d), s2 = Math.sin(f * d) / Math.sin(d);
+      const x = s1 * A[0] + s2 * B[0], y = s1 * A[1] + s2 * B[1], z = s1 * A[2] + s2 * B[2];
+      let lng = Math.atan2(y, x) / r; const lat = Math.atan2(z, Math.sqrt(x * x + y * y)) / r;
+      if(prevLng !== null){ while(lng - prevLng > 180) lng -= 360; while(lng - prevLng < -180) lng += 360; } prevLng = lng;
+      pts.push([lat, lng]); }
+    return pts;
+  }
+  function reiseFmtDate(d){ if(!d) return ''; const [y, m] = d.split('-'); return m ? new Date(+y, +m - 1, 1).toLocaleDateString('de-DE', { month:'short', year:'numeric' }) : y; }
+  function renderReiseStats(){
+    const v = rs.list.filter(x=>x.typ === 'Besucht'), home = reiseHome();
+    const countries = new Set(v.map(x=>x.cc || x.land).filter(Boolean)); if(home.cc) countries.add(home.cc); else countries.add('de');
+    const far = v.reduce((m, x)=>Math.max(m, kmBetween(home, x)), 0);
+    document.getElementById('reiseStats').innerHTML = [[countries.size, 'Länder'], [v.length, 'Orte'], [Math.round(countries.size / 195 * 100) + ' %', 'der Welt'], [far >= 1000 ? (far / 1000).toLocaleString('de-DE', { maximumFractionDigits:1 }) + 'k' : Math.round(far), 'km weit']]
+      .map(([b, l])=>`<div class="reise-stat"><b>${b}</b><span>${l}</span></div>`).join('');
+  }
+  function renderReiseMap(){
+    if(!rs.map || !window.L) return;
+    if(rs.layer) rs.layer.remove();
+    rs.layer = L.layerGroup().addTo(rs.map);
+    const home = reiseHome(), pts = [];
+    const icon = cls=>L.divIcon({ className:'', html:`<div class="reise-pin ${cls}"></div>`, iconSize:[14, 14], iconAnchor:[7, 7] });
+    L.marker([home.lat, home.lng], { icon:icon('heim') }).bindPopup('<b>🏠 ' + escapeHtml(home.ort) + '</b><br>Zuhause').addTo(rs.layer);
+    rs.list.filter(x=>x.typ !== 'Heimat').forEach(x=>{
+      const w = x.typ === 'Wunschziel';
+      if(rs.mode === 'linien') L.polyline(arcPoints(home, x, 64), { color: w ? '#f5b942' : '#22e3d3', weight: w ? 1.5 : 2, opacity: w ? .55 : .8, dashArray: w ? '5 7' : null, interactive:false }).addTo(rs.layer);
+      L.marker([x.lat, x.lng], { icon:icon(w ? 'wunsch' : '') }).bindPopup(`<b>${escapeHtml(x.ort)}</b>${x.land ? ', ' + escapeHtml(x.land) : ''}<br>${w ? '⭐ Wunschziel' : reiseFmtDate(x.datum) || 'Besucht'}${x.notiz ? '<br><small>' + escapeHtml(x.notiz) + '</small>' : ''}<br><small>${Math.round(kmBetween(home, x)).toLocaleString('de-DE')} km von zu Hause</small>`).addTo(rs.layer);
+      pts.push([x.lat, x.lng]);
+    });
+    pts.push([home.lat, home.lng]);
+    if(rs.fitted !== pts.length){ rs.fitted = pts.length; if(pts.length > 1) rs.map.fitBounds(pts, { padding:[40, 40], maxZoom:4 }); else rs.map.setView([home.lat, home.lng], 2); }
+    document.querySelectorAll('#reiseMode button').forEach(b=>b.classList.toggle('on', b.dataset.m === rs.mode));
+  }
+  function renderReiseList(){
+    const el = document.getElementById('reiseList');
+    const groups = {};
+    rs.list.forEach(x=>{ const k = x.typ === 'Wunschziel' ? '⭐ Wunschziele' : x.typ === 'Heimat' ? '🏠 Zuhause' : (x.land || 'Sonstige'); (groups[k] = groups[k] || []).push(x); });
+    const keys = Object.keys(groups).sort((a, b)=>(a.startsWith('🏠') ? -2 : a.startsWith('⭐') ? 1 : 0) - (b.startsWith('🏠') ? -2 : b.startsWith('⭐') ? 1 : 0) || a.localeCompare(b, 'de'));
+    el.innerHTML = rs.list.length ? keys.map(k=>`<div class="reise-country">${escapeHtml(k)} · ${groups[k].length}</div>` + groups[k].sort((a, b)=>(b.datum || '').localeCompare(a.datum || '')).map(x=>`<div class="reise-item" data-id="${x.id}"><b>${escapeHtml(x.ort)}</b><small>${escapeHtml(reiseFmtDate(x.datum))}</small></div>`).join('')).join('')
+      : `<div class="card"><div class="empty">Noch keine Orte. Tippe auf „+ Ort“ und trag ein, wo du schon warst.</div></div>`;
+    el.querySelectorAll('.reise-item').forEach(r=>r.onclick = ()=>openReiseEdit(rs.list.find(x=>x.id === r.dataset.id)));
+  }
+  function reiseRenderAll(){ renderReiseStats(); renderReiseMap(); renderReiseList(); }
+  async function reiseOpen(){
+    await reiseLoad();
+    renderReiseStats(); renderReiseList();
+    try{ await loadLeaflet(); }catch(e){ document.getElementById('reiseMap').innerHTML = '<div class="empty" style="padding:40px;">' + escapeHtml(e.message) + '</div>'; return; }
+    if(!rs.map){
+      rs.map = L.map('reiseMap', { worldCopyJump:true, zoomControl:true, attributionControl:true, minZoom:1 }).setView([30, 10], 2);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:18, attribution:'© OpenStreetMap, © CARTO' }).addTo(rs.map);
+    }
+    setTimeout(()=>{ rs.map.invalidateSize(); renderReiseMap(); }, 60);
+  }
+  document.querySelectorAll('#reiseMode button').forEach(b=>b.onclick = ()=>{ rs.mode = b.dataset.m; try{ localStorage.setItem('kongrow_reise_mode', rs.mode); }catch(e){} renderReiseMap(); });
+  document.getElementById('reiseAddBtn').onclick = ()=>openReiseEdit(null);
+  function openReiseEdit(x){
+    let pick = x ? { ort:x.ort, land:x.land, cc:x.cc, lat:x.lat, lng:x.lng } : null, typ = x ? x.typ : 'Besucht';
+    openErnModal(`<div class="modal-title">${x ? escapeHtml(x.ort) : '✈️ Ort hinzufügen'}</div>
+      ${x ? '' : `<input type="text" inputmode="search" class="reise-in" id="reiseQ" placeholder="Stadt oder Ort suchen, z. B. Da Nang" autocomplete="off" enterkeyhint="search"><div class="reise-results" id="reiseRes"></div>`}
+      <div class="reise-typ">${['Besucht', 'Wunschziel', 'Heimat'].map(t=>`<button type="button" data-t="${t}" class="${t === typ ? 'on' : ''}">${t === 'Besucht' ? '✓ War ich' : t === 'Wunschziel' ? '⭐ Will ich hin' : '🏠 Zuhause'}</button>`).join('')}</div>
+      <label class="reise-lbl">Wann (optional)<input type="month" class="reise-in" id="reiseDatum" value="${x ? escapeHtml(x.datum) : ''}"></label>
+      <textarea id="reiseNotiz" placeholder="Notiz, z. B. mit wem, Highlight ..." style="min-height:70px;">${x ? escapeHtml(x.notiz) : ''}</textarea>
+      <div class="nav-row" style="margin-top:12px;">${x ? '<button type="button" class="entry-delete" id="reiseDel" style="margin:0;">Löschen</button>' : '<span></span>'}<button type="button" class="primary" id="reiseSave">Speichern</button></div>
+      <div class="save-status" id="reiseSt"></div>`);
+    const card = ernModalCard(), st = card.querySelector('#reiseSt');
+    card.querySelectorAll('.reise-typ button').forEach(b=>b.onclick = ()=>{ typ = b.dataset.t; card.querySelectorAll('.reise-typ button').forEach(y=>y.classList.toggle('on', y === b)); });
+    const q = card.querySelector('#reiseQ');
+    if(q){
+      let tm = null, seq = 0;
+      const search = async ()=>{
+        const term = q.value.trim(); if(term.length < 2) return; const my = ++seq; st.textContent = 'Suche ...';
+        try{
+          const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q:term, format:'jsonv2', addressdetails:'1', limit:'6', 'accept-language':'de' }));
+          const j = await r.json(); if(my !== seq) return; st.textContent = j.length ? '' : 'Nichts gefunden.';
+          const res = card.querySelector('#reiseRes');
+          res.innerHTML = j.map((o, i)=>{ const a = o.address || {}; const ort = a.city || a.town || a.village || a.municipality || a.state || o.name || o.display_name.split(',')[0];
+            return `<button type="button" data-i="${i}"><b>${escapeHtml(ort)}</b><small>${escapeHtml(o.display_name)}</small></button>`; }).join('');
+          res.querySelectorAll('button').forEach(bt=>bt.onclick = ()=>{ const o = j[+bt.dataset.i], a = o.address || {};
+            pick = { ort: a.city || a.town || a.village || a.municipality || a.state || o.name || o.display_name.split(',')[0], land: a.country || '', cc: a.country_code || '', lat:+o.lat, lng:+o.lon };
+            res.querySelectorAll('button').forEach(y=>y.classList.toggle('on', y === bt)); });
+        }catch(e){ st.textContent = 'Suche gerade nicht möglich.'; }
+      };
+      q.oninput = ()=>{ clearTimeout(tm); tm = setTimeout(search, 450); };
+      q.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(tm); search(); } };
+      setTimeout(()=>q.focus(), 50);
+    }
+    card.querySelector('#reiseSave').onclick = async ()=>{
+      if(!pick){ st.textContent = 'Bitte zuerst einen Ort suchen und antippen.'; return; }
+      const fields = { 'Ort':pick.ort, 'Land':pick.land, 'CC':pick.cc, 'Lat':pick.lat, 'Lng':pick.lng, 'Typ':typ, 'Datum':card.querySelector('#reiseDatum').value || '', 'Notiz':card.querySelector('#reiseNotiz').value.trim() };
+      st.textContent = 'Speichere ...';
+      try{
+        if(x){ await airtableFetch(TABLE_REISEN + '/' + x.id, { method:'PATCH', body: JSON.stringify({ fields }) }, ROUTINEN_BASE_ID); Object.assign(x, { ort:fields['Ort'], land:fields['Land'], cc:fields['CC'], lat:fields['Lat'], lng:fields['Lng'], typ, datum:fields['Datum'], notiz:fields['Notiz'] }); }
+        else { const id = await airtableCreate(TABLE_REISEN, fields, ROUTINEN_BASE_ID); rs.list.push({ id, ort:fields['Ort'], land:fields['Land'], cc:fields['CC'], lat:fields['Lat'], lng:fields['Lng'], typ, datum:fields['Datum'], notiz:fields['Notiz'] });
+          if(typ === 'Besucht' && !xpHas('reise:' + id)) awardXP('reise:' + id, 'Reise: ' + fields['Ort'], 15); }
+        cacheDrop(TABLE_REISEN, ROUTINEN_BASE_ID);
+        closeErnModal(); reiseRenderAll();
+
+      }catch(e){ console.error(e); st.textContent = 'Speichern fehlgeschlagen: ' + e.message; }
+    };
+    const del = card.querySelector('#reiseDel');
+    if(del) del.onclick = async ()=>{
+      closeErnModal(); const i = rs.list.indexOf(x);
+      kgDeferDelete(x.ort + ' gelöscht', ()=>{ rs.list.splice(i, 1); reiseRenderAll(); }, ()=>{ rs.list.splice(i, 0, x); reiseRenderAll(); }, ()=>airtableDelete(TABLE_REISEN, x.id, ROUTINEN_BASE_ID).then(()=>cacheDrop(TABLE_REISEN, ROUTINEN_BASE_ID)));
+    };
+  }
+
   // Tabs beim Öffnen laden + Startseite
   const _switchTabOrig = switchTab;
   switchTab = function(key){
@@ -11623,6 +11990,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(key === 'fortschritt') renderFortschritt();
     if(key === 'upwork'){ renderUpwork(); renderUpJobs(); }
     if(key === 'crm') crmLoad();
+    if(key === 'reisen') reiseOpen();
     curTab = key; try{ sessionStorage.setItem('kg_tab', key); }catch(e){}
     showSwipeHints(key);
   };
@@ -14141,7 +14509,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
   }
   function setsFromLast(name, n){
     const last = lastSetsFor(name);
-    if(last) return last.sets.map(s=>({ kg:s.kg, wdh:s.wdh, done:false, pre:true }));   // pre = Wert vom letzten Mal, grau bis bestätigt
+    if(last) return last.sets.map(s=>({ kg:s.kg, wdh:'', done:false, pre:true }));   // pre = Gewicht vom letzten Mal, grau bis bestätigt; Wdh bleibt leer (Ziel steht als Platzhalter)
     return [...Array(n || 3)].map(()=>({ kg:'', wdh:'', done:false }));
   }
   function startWorkout(plan){
@@ -14210,13 +14578,15 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
             <button type="button" class="aufg-mini" data-ui="${ui}" data-a="rmex" aria-label="Übung entfernen">×</button>
           </div>
           <div class="wo-sets">
-            <div class="wo-row wo-row-h"><span>Satz</span><span>kg</span><span>Wdh</span><span></span></div>
-            ${u.sets.map((s,si)=>`<div class="wo-row ${s.done?'done':''}">
+            <div class="wo-row wo-row-h"><span>#</span><span>kg</span><span>Wdh · Ziel</span><span>Letztes</span><span></span></div>
+            ${u.sets.map((s,si)=>{ const ls = last && (last.sets[si] || last.sets[last.sets.length - 1]); const tgt = w.schema ? repTarget(w.schema, si) : (ls && ls.wdh ? String(ls.wdh) : 'Wdh');
+              return `<div class="wo-row ${s.done?'done':''}">
               <span class="wo-n">${si+1}</span>
-              <input type="number" inputmode="decimal" step="0.5" min="0" value="${s.kg}" data-ui="${ui}" data-si="${si}" data-f="kg" placeholder="kg" class="${s.pre && !s.done ? 'wo-pre' : ''}">
-              <input type="number" inputmode="numeric" step="1" min="0" value="${s.wdh}" data-ui="${ui}" data-si="${si}" data-f="wdh" placeholder="${w.schema ? repTarget(w.schema, si) : 'Wdh'}" class="${s.pre && !s.done ? 'wo-pre' : ''}">
+              <input type="number" inputmode="decimal" step="0.5" min="0" value="${s.kg}" data-ui="${ui}" data-si="${si}" data-f="kg" placeholder="${ls && ls.kg !== '' ? fmtNum(ls.kg) : 'kg'}" class="${s.pre && !s.done ? 'wo-pre' : ''}">
+              <input type="number" inputmode="numeric" step="1" min="0" value="${s.wdh}" data-ui="${ui}" data-si="${si}" data-f="wdh" placeholder="${escapeHtml(tgt)}" class="${s.pre && !s.done ? 'wo-pre' : ''}">
+              <button type="button" class="wo-last" data-ui="${ui}" data-si="${si}" title="Werte vom letzten Mal übernehmen">${ls ? fmtNum(ls.kg) + '×' + ls.wdh : ''}</button>
               <button type="button" class="wo-check" data-ui="${ui}" data-si="${si}">${s.done ? '✓' : ''}</button>
-            </div>`).join('')}
+            </div>`; }).join('')}
           </div>
           <div class="wo-ex-actions">
             <button type="button" class="aufg-link" data-ui="${ui}" data-a="addset">+ Satz</button>
@@ -14238,15 +14608,22 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
       if(s.pre){ s.pre = false; inp.closest('.wo-row').querySelectorAll('input').forEach(i=>i.classList.remove('wo-pre')); }
       saveActiveWorkout();
     });
+    const lastOf = (ui, si)=>{ const l = lastSetsFor(w.uebungen[ui].name); return l ? (l.sets[si] || l.sets[l.sets.length - 1]) : null; };
+    el.querySelectorAll('.wo-last').forEach(b=>b.onclick = ()=>{
+      const ls = lastOf(+b.dataset.ui, +b.dataset.si); if(!ls) return;
+      const s = w.uebungen[+b.dataset.ui].sets[+b.dataset.si]; s.kg = ls.kg; s.wdh = ls.wdh; s.pre = false; saveActiveWorkout(); renderWorkout();
+    });
     el.querySelectorAll('.wo-check').forEach(b=>b.onclick = ()=>{
       const s = w.uebungen[+b.dataset.ui].sets[+b.dataset.si];
       s.done = !s.done; if(s.done) s.pre = false;
+      if(s.done && s.wdh === ''){ const ls = lastOf(+b.dataset.ui, +b.dataset.si); if(ls) s.wdh = ls.wdh; }
+      if(s.done && s.kg === ''){ const ls = lastOf(+b.dataset.ui, +b.dataset.si); if(ls) s.kg = ls.kg; }
       if(s.done){ vibrateDevice(); startRest(); }
       saveActiveWorkout(); renderWorkout();
     });
     el.querySelectorAll('[data-a="addset"]').forEach(b=>b.onclick = ()=>{
       const sets = w.uebungen[+b.dataset.ui].sets; const prev = sets[sets.length-1] || { kg:'', wdh:'' };
-      sets.push({ kg:prev.kg, wdh:prev.wdh, done:false, pre:true }); saveActiveWorkout(); renderWorkout();
+      sets.push({ kg:prev.kg, wdh:'', done:false, pre:true }); saveActiveWorkout(); renderWorkout();
     });
     el.querySelectorAll('[data-a="rmset"]').forEach(b=>b.onclick = ()=>{ w.uebungen[+b.dataset.ui].sets.pop(); saveActiveWorkout(); renderWorkout(); });
     el.querySelectorAll('[data-a="rmex"]').forEach(b=>{
