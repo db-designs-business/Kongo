@@ -68,6 +68,18 @@ if ($type === 'slack' || $type === 'upwork') {
         if ($cm) { echo date('c') . ' crm: ' . count($cm) . " Call(s) zugeordnet\n"; $upMsgs = array_merge($upMsgs, $cm); }
       }
     } catch (Throwable $e) { echo 'CRM-Kalender-Fehler: ' . $e->getMessage() . "\n"; }
+    // Withings: einmal täglich ab 8:30 das Gewicht abgleichen (bei Fehler bis 12 Uhr alle 30 Min. erneut)
+    try {
+      $now = new DateTime('now', new DateTimeZone('Europe/Berlin')); $hm = (int)$now->format('Gi'); $day = $now->format('Y-m-d');
+      $wt = kg_get($u, 'withings_tok');
+      if (!empty($wt['refresh']) && $hm >= 830 && $hm < 1200 && kg_get($u, 'withings_auto_day') !== $day && time() - (int)kg_get($u, 'withings_auto_try', 0) >= 1800) {
+        kg_set($u, 'withings_auto_try', time());
+        require_once __DIR__ . '/../api/withings_lib.php';
+        $w = w_sync($u);
+        kg_set($u, 'withings_auto_day', $day);
+        echo date('c') . ' withings: ' . $w['days'] . " Tag(e) übernommen\n";
+      }
+    } catch (Throwable $e) { echo 'Withings-Fehler: ' . $e->getMessage() . "\n"; }
   }
   if ($upMsgs) echo kg_push_all($upMsgs) . " Gerät(e) für Upwork benachrichtigt\n";
   if ($type === 'upwork') exit(0);

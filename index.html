@@ -1761,6 +1761,9 @@
 .aufg-cal-cur{ font-size:14px; margin-bottom:8px; }
 .aufg-cal-quick{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
 .aufg-cal-quick .ghost{ padding:7px 14px; min-height:36px; font-size:13.5px; border-radius:999px; }
+.coach-dlg .coach-dlg-in{ min-height:72px; margin-top:8px; }
+.coach-dlg-du{ margin-top:12px; padding:10px 12px; border-radius:14px; background:rgba(127,127,127,.12); font-size:14px; white-space:pre-wrap; }
+.coach-dlg-coach{ margin-top:8px; padding:2px 2px 0; font-size:14.5px; line-height:1.5; }
 </style>
 </head>
 <body>
@@ -3993,7 +3996,7 @@
       const cr = (await airtableList(TABLE_COACHING, COACHING_BASE_ID)).map(r=>r.fields)
         .filter(f=>f['Zeitrahmen'] === tf && f['Datum'] && f['Zeitraum-Kennung'] !== getPeriodKey(tf, getReflectionDate()) && new Date(f['Datum']) < end)
         .sort((a, b)=>String(b['Datum']).localeCompare(String(a['Datum'])));
-      if(cr[0]) lastCoaching = { datum: cr[0]['Datum'], fragen: extractImpulseQuestions(cr[0]['Bericht'] || ''), antworten: cr[0]['Antworten'] || '' };
+      if(cr[0]) lastCoaching = { datum: cr[0]['Datum'], fragen: extractImpulseQuestions(cr[0]['Bericht'] || ''), antworten: cr[0]['Antworten'] || '', dialog: coachDialogParse(cr[0]['Dialog']) };
     }catch(e){ /* ignore */ }
     return { journalEntries, workEntries, lastCoaching };
   }
@@ -4104,11 +4107,12 @@
       });
     }
     lines.push('');
-    if(context.lastCoaching && (context.lastCoaching.fragen.length || context.lastCoaching.antworten)){
+    if(context.lastCoaching && (context.lastCoaching.fragen.length || context.lastCoaching.antworten || (context.lastCoaching.dialog || []).length)){
       const lc = context.lastCoaching;
       lines.push('## Letztes Coaching (' + new Date(lc.datum).toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' }) + '): Impulsfragen und Antworten');
       lines.push(lc.antworten && lc.antworten.trim() ? lc.antworten.trim() : 'Fragen: ' + lc.fragen.join(' / ') + '\n(nicht beantwortet)');
       lines.push('Knüpf kurz daran an: Was zeigt sich in den Antworten, passt das heutige Verhalten dazu, hat sich etwas verändert? Wiederhole die alten Fragen nicht wörtlich.');
+      if(lc.dialog && lc.dialog.length){ lines.push('Dominic hat beim letzten Bericht Folgendes richtiggestellt oder begründet (gilt, wiederhole diese Fehler nicht):'); lc.dialog.forEach(d=>lines.push('- ' + d.du)); }
       lines.push('');
     }
     { const pr = getPeriodRange(tf, getReflectionDate()); lines.push(kongrowStatsText({ Tag:1, Woche:7, Monat:30, Quartal:91, Jahr:365, '5 Jahre':365 }[tf] || 7, dayStr(new Date(pr.end - 1)))); }
@@ -4142,6 +4146,41 @@
       if(m) matches.push(m[1].trim());
     });
     return matches.slice(-3);
+  }
+
+  /* ----- Auf den Coaching-Bericht antworten: Korrektur/Einwand -> neue Antwort vom Coach ----- */
+  function coachDialogParse(v){ try{ const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+  function coachDialogHtml(dialog){
+    return `<div class="coach-dlg">
+      <div class="step-label">Antwort an den Coach</div>
+      <div class="coach-dlg-list">${dialog.map(d=>`<div class="coach-dlg-du"><b>Du:</b> ${escapeHtml(d.du)}</div><div class="coach-dlg-coach">${renderSimpleMarkdown(d.coach || '')}</div>`).join('')}</div>
+      <textarea class="coach-dlg-in" placeholder="Stimmt etwas nicht? Schreib es hier, z. B. „Die Dailys habe ich gemacht, nur nicht abgehakt.“"></textarea>
+      <div class="nav-row" style="justify-content:flex-end;margin-top:8px;"><button type="button" class="primary coach-dlg-send">Coach antworten lassen</button></div>
+      <div class="save-status coach-dlg-st"></div>
+    </div>`;
+  }
+  // host: Element mit coachDialogHtml; getRec(): {id, bericht, dialog}
+  function wireCoachDialog(host, rec){
+    const ta = host.querySelector('.coach-dlg-in'), btn = host.querySelector('.coach-dlg-send'), st = host.querySelector('.coach-dlg-st'), list = host.querySelector('.coach-dlg-list');
+    if(!ta || !btn) return;
+    btn.onclick = async ev=>{
+      ev && ev.stopPropagation();
+      const text = ta.value.trim(); if(!text){ ta.focus(); return; }
+      if(btn.disabled) return; btn.disabled = true; st.textContent = 'Der Coach denkt nach ...';
+      const prev = rec.dialog.map(d=>'Dominic: ' + d.du + '\nCoach: ' + d.coach).join('\n\n');
+      const prompt = 'Du bist Dominics persönlicher Coach und hast ihm diesen Coaching-Bericht geschrieben:\n\n---\n' + rec.bericht + '\n---\n\n' + (prev ? 'Bisheriges Gespräch dazu:\n' + prev + '\n\n' : '') +
+        'Dominic antwortet jetzt darauf:\n"' + text + '"\n\n' +
+        'Nimm seine Antwort ernst: Wenn er etwas richtigstellt (z. B. dass er etwas gemacht, aber nicht in der App eingetragen hat), gilt seine Aussage. Die App-Daten sind unvollständig. Entschuldige dich kurz, wenn du falsch lagst, ohne dich zu verbiegen, und gib ihm eine neue, korrigierte Einschätzung zu dem Punkt (und was sich dadurch am Gesamtbild ändert). Wenn er etwas begründet, geh darauf ein, bleib aber ehrlich. Kurz und direkt, Deutsch, du-Form, einfache Markdown-Formatierung, keine neuen Impulsfragen.';
+      try{
+        const reply = await callClaudeCoach(prompt);
+        rec.dialog.push({ du: text, coach: reply, ts: new Date().toISOString() });
+        list.insertAdjacentHTML('beforeend', `<div class="coach-dlg-du"><b>Du:</b> ${escapeHtml(text)}</div><div class="coach-dlg-coach">${renderSimpleMarkdown(reply)}</div>`);
+        ta.value = ''; st.textContent = '';
+        if(rec.id){ try{ await airtableFetch(TABLE_COACHING + '/' + rec.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Dialog': JSON.stringify(rec.dialog) } }) }, COACHING_BASE_ID); }catch(e){ st.textContent = 'Antwort konnte nicht gespeichert werden.'; } }
+      }catch(e){ st.textContent = 'Fehler: ' + e.message; }
+      btn.disabled = false;
+    };
+    ta.onclick = ev=>ev.stopPropagation();
   }
 
   async function showCoachingScreen(tf, nextPeriodKey, newGoalsDraft){
@@ -4203,6 +4242,7 @@
           <div class="summary-a" style="white-space:pre-wrap;">${escapeHtml(reportText)}</div>
           ${saveNote}
         </div>
+        <div class="card" id="coachDlgHost">${coachDialogHtml([])}</div>
         ${beliefsHtml}
         ${answersHtml}
         <div class="nav-row" style="justify-content:flex-end;">
@@ -4221,6 +4261,7 @@
       };
       questions.forEach((q,i)=>{ const ta = document.getElementById('coachAnswer'+i); if(ta) ta.addEventListener('blur', autoSave); });
       document.getElementById('coachingDoneBtn').onclick = async ()=>{ await autoSave(); closeReflexionOverlay(); };
+      wireCoachDialog(document.getElementById('coachDlgHost'), { id: coachingRecordId, bericht: reportText, dialog: [] });
 
       candidateBeliefs.forEach((b,i)=>{
         const btn = document.getElementById('addBeliefBtn'+i);
@@ -4290,7 +4331,7 @@
       }
       const entries = records.map(r=>{
         const f = r.fields || {};
-        return { key: r.id, date: f['Datum'] || new Date().toISOString(), zeitrahmen: f['Zeitrahmen'] || '', bericht: f['Bericht'] || '', antworten: f['Antworten'] || '' };
+        return { key: r.id, date: f['Datum'] || new Date().toISOString(), zeitrahmen: f['Zeitrahmen'] || '', bericht: f['Bericht'] || '', antworten: f['Antworten'] || '', dialog: coachDialogParse(f['Dialog']) };
       });
       entries.sort((a,b)=> new Date(b.date) - new Date(a.date));
       coachingJournalEl.innerHTML = entries.map(e=>{
@@ -4306,6 +4347,7 @@
           <div class="entry-body" id="cbody-${cssSafe(e.key)}">
             <div class="summary-a" style="white-space:pre-wrap;">${escapeHtml(e.bericht)}</div>
             ${e.antworten ? `<div class="summary-q">Deine Antworten</div><div class="summary-a" style="white-space:pre-wrap;">${escapeHtml(e.antworten)}</div>` : ''}
+            <div class="coach-dlg-host" data-key="${e.key}" style="margin-top:14px;">${coachDialogHtml(e.dialog)}</div>
             <button class="entry-delete" data-key="${e.key}">Eintrag löschen</button>
           </div>
         </div>`;
@@ -4313,6 +4355,7 @@
       coachingJournalEl.querySelectorAll('.entry-head').forEach(h=>{
         h.onclick = ()=>{ document.getElementById('cbody-'+cssSafe(h.dataset.key)).classList.toggle('open'); };
       });
+      coachingJournalEl.querySelectorAll('.coach-dlg-host').forEach(h=>{ const e = entries.find(x=>x.key === h.dataset.key); if(e) wireCoachDialog(h, { id:e.key, bericht:e.bericht, dialog:e.dialog }); });
       coachingJournalEl.querySelectorAll('.entry-delete').forEach(btn=>{
         btn.onclick = async (ev)=>{
           ev.stopPropagation();
