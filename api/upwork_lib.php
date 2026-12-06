@@ -33,7 +33,7 @@ function uw_db(): PDO {
     foreach (['boosted', 'connects'] as $c) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE upwork_jobs ADD COLUMN $c INTEGER");
     if (!in_array('app_url', $cols, true)) $db->exec('ALTER TABLE upwork_jobs ADD COLUMN app_url TEXT');
     // Upwork-Drafter (Server): Ergebnis der Prüfung und Aufträge aus der App
-    foreach (['ai_state', 'ai_reason', 'ai_needs', 'ai_details', 'ai_ts', 'ai_req', 'ai_req_text', 'ai_req_ts'] as $c) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE upwork_jobs ADD COLUMN $c TEXT");   // Original-Link aus der Mail (öffnet auf dem iPhone die Upwork-App)
+    foreach (['ai_state', 'ai_reason', 'ai_needs', 'ai_details', 'ai_ts', 'ai_req', 'ai_req_text', 'ai_req_ts', 'ai_arrived'] as $c) if (!in_array($c, $cols, true)) $db->exec("ALTER TABLE upwork_jobs ADD COLUMN $c TEXT");   // Original-Link aus der Mail (öffnet auf dem iPhone die Upwork-App)
     $db->exec('CREATE TABLE IF NOT EXISTS upwork_deleted (user_id INTEGER NOT NULL, job_key TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(user_id, job_key))');
     // Altlast aus dem ersten Parser: Links im Titel („Titel...: https://…“) entfernen
     foreach ($db->query("SELECT id, title FROM upwork_jobs WHERE title LIKE '%http%'")->fetchAll(PDO::FETCH_ASSOC) as $r) {

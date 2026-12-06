@@ -25,6 +25,27 @@ kg_set($uid, 'drafter_seen', time());   // Lebenszeichen: Drafter läuft
 
 function dr_key(string $url): ?string { return preg_match('/(~0[0-9a-z]{10,})/i', $url, $m) ? $m[1] : null; }
 function dr_s($v, int $max): string { return mb_substr(trim((string)$v), 0, $max); }
+// Job anlegen, falls Kongrow ihn noch nicht kennt (Drafter war schneller als der Mail-Abruf). Gibt [Zeile, neu angelegt?] zurück, null wenn von Dominic gelöscht.
+function dr_row(PDO $db, int $uid, string $jk, string $title, string $budget, bool $force): ?array {
+  $st = $db->prepare('SELECT * FROM upwork_jobs WHERE user_id=? AND job_key=?'); $st->execute([$uid, $jk]);
+  $row = $st->fetch(PDO::FETCH_ASSOC);
+  if ($row) return [$row, false];
+  $del = $db->prepare('SELECT 1 FROM upwork_deleted WHERE user_id=? AND job_key=?'); $del->execute([$uid, $jk]);
+  if ($del->fetchColumn() && !$force) return null;
+  $now = gmdate('c');
+  $kind = preg_match('/hourly|stund/i', $budget) ? 'Stundensatz' : ($budget !== '' ? 'Festpreis' : 'Manuell');
+  $db->prepare("INSERT INTO upwork_jobs(user_id,msg_id,job_key,url,title,kind,budget,snippet,received,status,updated) VALUES(?,?,?,?,?,?,?,'',?,'neu',?)")
+    ->execute([$uid, 'manual:drafter:' . $jk, $jk, 'https://www.upwork.com/jobs/' . $jk, $title !== '' ? $title : 'Upwork-Job ' . $jk, $kind, $budget, $now, $now]);
+  $st->execute([$uid, $jk]);
+  return [$st->fetch(PDO::FETCH_ASSOC), true];
+}
+function dr_push(int $uid, array $msg): int {
+  try {
+    require_once __DIR__ . '/../push/lib.php';
+    if (!n_on(n_prefs($uid), 'upwork')) return 0;
+    ob_start(); $n = kg_push_all([$msg]); ob_end_clean(); return (int)$n;
+  } catch (Throwable $e) { if (ob_get_level()) ob_end_clean(); return 0; }
+}
 
 switch ($action) {
   case 'ping':
@@ -42,6 +63,20 @@ switch ($action) {
     while (count($all) > 14) @unlink(array_shift($all));
     kg_set($uid, 'drafter_backup', time());
     kg_json(['ok' => true, 'bytes' => strlen($raw), 'kept' => min(14, count($all))]);
+
+  case 'arrived':
+    // Neuer Alert beim Drafter angekommen: sofort Bescheid geben (das Ergebnis der Prüfung kommt später und ersetzt diese Nachricht)
+    $jk = dr_key((string)($in['job_url'] ?? ''));
+    if (!$jk) kg_json(['error' => ['message' => 'job_url mit ~0… fehlt']], 400);
+    $title = dr_s($in['title'] ?? '', 200); $budget = dr_s($in['budget'] ?? '', 120);
+    $res = dr_row($db, $uid, $jk, $title, $budget, false);
+    if (!$res) kg_json(['ok' => true, 'ignored' => 'von Dominic gelöscht']);
+    [$row, $created] = $res;
+    $id = (int)$row['id'];
+    if (!$created) kg_json(['ok' => true, 'id' => $id, 'pushed' => 0]);
+    $db->prepare('UPDATE upwork_jobs SET ai_arrived=? WHERE id=?')->execute([gmdate('c'), $id]);
+    $pushed = dr_push($uid, ['title' => '💼 Neuer Upwork-Job', 'body' => mb_substr((string)$row['title'], 0, 90) . ($budget !== '' ? ' · ' . $budget : '') . "\nDrafter prüft …", 'url' => './?open=upwork&job=' . $id, 'tag' => 'upwork-ai-' . $id]);
+    kg_json(['ok' => true, 'id' => $id, 'pushed' => $pushed]);
 
   case 'requests':
     // offene Aufträge aus der App
@@ -71,17 +106,10 @@ switch ($action) {
     $budget = dr_s($in['budget'] ?? '', 120);
     $fromApp = !empty($in['from_request']);
     $now = gmdate('c');
-    $st = $db->prepare('SELECT * FROM upwork_jobs WHERE user_id=? AND job_key=?'); $st->execute([$uid, $jk]);
-    $row = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$row) {
-      // Job kennt Kongrow noch nicht (Drafter war schneller als der Mail-Abruf): anlegen, Details kommen beim nächsten Abruf dazu
-      $del = $db->prepare('SELECT 1 FROM upwork_deleted WHERE user_id=? AND job_key=?'); $del->execute([$uid, $jk]);
-      if ($del->fetchColumn() && !$fromApp) kg_json(['ok' => true, 'ignored' => 'von Dominic gelöscht']);
-      $kind = preg_match('/hourly|stund/i', $budget) ? 'Stundensatz' : ($budget !== '' ? 'Festpreis' : 'Manuell');
-      $db->prepare("INSERT INTO upwork_jobs(user_id,msg_id,job_key,url,title,kind,budget,snippet,received,status,updated) VALUES(?,?,?,?,?,?,?,'',?,'neu',?)")
-        ->execute([$uid, 'manual:drafter:' . $jk, $jk, 'https://www.upwork.com/jobs/' . $jk, $title !== '' ? $title : 'Upwork-Job ' . $jk, $kind, $budget, $now, $now]);
-      $st->execute([$uid, $jk]); $row = $st->fetch(PDO::FETCH_ASSOC);
-    }
+    $res = dr_row($db, $uid, $jk, $title, $budget, $fromApp);
+    if (!$res) kg_json(['ok' => true, 'ignored' => 'von Dominic gelöscht']);
+    $row = $res[0];
+    $st = $db->prepare('SELECT * FROM upwork_jobs WHERE user_id=? AND job_key=?');
     $id = (int)$row['id'];
     $sets = ['ai_state=?', 'ai_reason=?', 'ai_needs=?', 'ai_details=?', 'ai_ts=?', 'ai_req=NULL', 'ai_req_text=NULL', 'ai_req_ts=NULL', 'updated=?'];
     $vals = [$state, $reason, $needs, $details, $now, $now];
@@ -102,6 +130,10 @@ switch ($action) {
     uw_log($uid, 'Drafter: ' . (UW_AI_LABELS[$state] ?? $state) . ' – ' . mb_substr((string)$row['title'], 0, 60));
     // Push (übersprungene Jobs ohne Push)
     $pushed = 0;
+    if ($state === 'skip' && !empty($row['ai_arrived']) && !$fromApp) {
+      // Ankunfts-Nachricht durch das Ergebnis ersetzen (gleicher Tag), damit du weißt, warum der Job aussortiert wurde
+      $pushed = dr_push($uid, ['title' => '⏭️ Übersprungen', 'body' => mb_substr((string)$row['title'], 0, 80) . ($reason ? ' – ' . mb_substr($reason, 0, 90) : ''), 'url' => './?open=upwork&job=' . $id, 'tag' => 'upwork-ai-' . $id]);
+    }
     if ($state !== 'skip' && $row['status'] !== 'beworben') {
       $t = mb_substr((string)$row['title'], 0, 80);
       $msg = match ($state) {
@@ -111,10 +143,7 @@ switch ($action) {
         default => ['title' => '⚠️ Entwurf fehlgeschlagen', 'body' => $t . ($reason ? ' – ' . mb_substr($reason, 0, 80) : ''), 'url' => './?open=upwork&job=' . $id],
       };
       $msg['tag'] = 'upwork-ai-' . $id;
-      try {
-        require_once __DIR__ . '/../push/lib.php';
-        if (n_on(n_prefs($uid), 'upwork')) { ob_start(); $pushed = kg_push_all([$msg]); ob_end_clean(); }
-      } catch (Throwable $e) { if (ob_get_level()) ob_end_clean(); }
+      $pushed = dr_push($uid, $msg);
     }
     kg_json(['ok' => true, 'id' => $id, 'state' => $state, 'pushed' => $pushed]);
 }
