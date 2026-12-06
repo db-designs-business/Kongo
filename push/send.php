@@ -54,6 +54,17 @@ if ($type === 'slack' || $type === 'upwork') {
         if ($t['problems']) $upMsgs[] = ['title' => '⚠️ Kongrow-Check: ' . count($t['problems']) . ' Problem' . (count($t['problems']) > 1 ? 'e' : ''), 'body' => implode("\n", array_slice($t['problems'], 0, 4)), 'url' => './?open=upwork&check=1', 'tag' => 'upwork-selftest'];
       }
     } catch (Throwable $e) { echo 'Selbsttest-Fehler: ' . $e->getMessage() . "\n"; }
+    // Upwork-Drafter auf dem Server: meldet er sich länger als 30 Min. nicht, einmal Bescheid geben (und wenn er wieder läuft)
+    try {
+      $ds = (int)kg_get($u, 'drafter_seen', 0); $alarm = (int)kg_get($u, 'drafter_alarm', 0);
+      if ($ds && time() - $ds > 1800 && !$alarm) {
+        kg_set($u, 'drafter_alarm', time());
+        $upMsgs[] = ['title' => '⚠️ Upwork-Drafter meldet sich nicht', 'body' => 'Seit ' . (new DateTime('@' . $ds))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('H:i') . ' Uhr kein Lebenszeichen vom Server. Neue Jobs werden gerade nicht bearbeitet.', 'url' => './?open=upwork', 'tag' => 'upwork-drafter'];
+      } elseif ($ds && time() - $ds <= 1800 && $alarm) {
+        kg_set($u, 'drafter_alarm', 0);
+        $upMsgs[] = ['title' => '✅ Upwork-Drafter läuft wieder', 'body' => 'Der Server meldet sich wieder, liegengebliebene Jobs werden nachgeholt.', 'url' => './?open=upwork', 'tag' => 'upwork-drafter'];
+      }
+    } catch (Throwable $e) {}
     // Pomodoro: verpasste Timer-Push nachholen (falls der Hintergrund-Wartevorgang abgebrochen wurde)
     try {
       $pt = kg_get($u, 'pomo_timer');

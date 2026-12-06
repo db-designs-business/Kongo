@@ -30,6 +30,19 @@ switch ($action) {
   case 'ping':
     kg_json(['ok' => true]);
 
+  case 'backup':
+    // Tägliche Sicherung vom Server (Entwürfe, Verlauf, Regeln – ohne Passwörter), 14 Tage aufbewahren
+    $raw = base64_decode((string)($in['data'] ?? ''), true);
+    if ($raw === false || strlen($raw) < 20 || strlen($raw) > 20 * 1024 * 1024) kg_json(['error' => ['message' => 'Sicherung fehlt oder ist zu groß']], 400);
+    $dir = kg_data_dir() . '/drafter-backups';
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $f = $dir . '/drafter-' . date('Y-m-d') . '.tar.gz';
+    file_put_contents($f, $raw); @chmod($f, 0600);
+    $all = glob($dir . '/drafter-*.tar.gz') ?: []; sort($all);
+    while (count($all) > 14) @unlink(array_shift($all));
+    kg_set($uid, 'drafter_backup', time());
+    kg_json(['ok' => true, 'bytes' => strlen($raw), 'kept' => min(14, count($all))]);
+
   case 'requests':
     // offene Aufträge aus der App
     $st = $db->prepare("SELECT id, job_key, url, title, budget, snippet, ai_req, ai_req_text, ai_needs, draft FROM upwork_jobs WHERE user_id=? AND ai_req IS NOT NULL AND ai_req<>'' ORDER BY ai_req_ts LIMIT 5");
