@@ -43,7 +43,7 @@ function dr_push(int $uid, array $msg): int {
   try {
     require_once __DIR__ . '/../push/lib.php';
     if (!n_on(n_prefs($uid), 'upwork')) return 0;
-    ob_start(); $n = kg_push_all([$msg]); ob_end_clean(); return (int)$n;
+    ob_start(); $n = kg_push_all([$msg]); $GLOBALS['dr_push_log'] = trim((string)ob_get_clean()); return (int)$n;
   } catch (Throwable $e) { if (ob_get_level()) ob_end_clean(); return 0; }
 }
 
@@ -76,7 +76,7 @@ switch ($action) {
     if (!$created) kg_json(['ok' => true, 'id' => $id, 'pushed' => 0]);
     $db->prepare('UPDATE upwork_jobs SET ai_arrived=? WHERE id=?')->execute([gmdate('c'), $id]);
     $pushed = dr_push($uid, ['title' => '💼 Neuer Upwork-Job', 'body' => mb_substr((string)$row['title'], 0, 90) . ($budget !== '' ? ' · ' . $budget : '') . "\nDrafter prüft …", 'url' => './?open=upwork&job=' . $id, 'tag' => 'upwork-ai-' . $id]);
-    kg_json(['ok' => true, 'id' => $id, 'pushed' => $pushed]);
+    kg_json(['ok' => true, 'id' => $id, 'pushed' => $pushed, 'push_log' => $GLOBALS['dr_push_log'] ?? '']);
 
   case 'requests':
     // offene Aufträge aus der App
