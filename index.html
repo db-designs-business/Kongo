@@ -1942,6 +1942,16 @@
 .sp-ziel-row input{ flex:1; margin:0; }
 .sp-plan-u.ziel{ background:rgba(245,185,66,.08); border:1px solid rgba(245,185,66,.25); }
 .sp-plan-u em{ display:block; font-style:normal; font-size:11px; font-weight:700; letter-spacing:.06em; color:#f5b942; margin-bottom:3px; }
+.sp-day-row{ display:grid; grid-template-columns:1fr; gap:0 10px; }
+@media (min-width:640px){ .sp-day-row{ grid-template-columns:1fr 1fr; } }
+.sp-train-ziel{ display:inline-block; font-style:normal; font-size:11px; font-weight:700; letter-spacing:.06em; color:#f5b942; margin-bottom:4px; }
+.sp-train-t{ font-size:21px; font-weight:800; line-height:1.25; }
+.sp-train-a{ font-size:14.5px; line-height:1.55; color:var(--ink-soft); margin-top:8px; }
+.sp-timer{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+.sp-timer b{ font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; min-width:84px; }
+.sp-timer b.done{ color:var(--forest); }
+.sp-timer .ghost{ padding:8px 16px; min-height:40px; border-radius:999px; }
+.sp-progbar span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
 </style>
 </head>
 <body>
@@ -12145,7 +12155,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
   try{ Object.assign(sp, JSON.parse(localStorage.getItem('kongrow_sp') || '{}')); sp.rec = null; sp.sessions = null; sp.last = null; }catch(e){}
   const spSave = ()=>{ try{ localStorage.setItem('kongrow_sp', JSON.stringify({ typ:sp.typ, idx:sp.idx, custom:sp.custom || {} })); }catch(e){} };
   sp.custom = sp.custom || {};
-  const spText = ()=>(sp.prog && sp.prog.texts && sp.prog.texts[sp.typ]) || sp.custom[sp.typ] || SP_TEXTS[sp.typ][(sp.idx[sp.typ] || 0) % SP_TEXTS[sp.typ].length];
+  const spText = ()=>(sp.train && sp.train.list[sp.train.i] && sp.train.list[sp.train.i].text) || (sp.prog && sp.prog.texts && sp.prog.texts[sp.typ]) || sp.custom[sp.typ] || SP_TEXTS[sp.typ][(sp.idx[sp.typ] || 0) % SP_TEXTS[sp.typ].length];
   const spWords = t=>(t || '').toLowerCase().replace(/[„“"‚‘'.,;:!?()\[\]–—-]/g, ' ').split(/\s+/).filter(Boolean);
 
   async function spLoad(){
@@ -12159,7 +12169,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(plan){ try{ sp.plan = Object.assign(JSON.parse(plan.feedback), { id:plan.id, datum:plan.datum }); }catch(e){} }
     sp.progDays = new Set(sp.sessions.filter(x=>x.typ === 'programm').map(x=>x.text || x.datum.slice(0, 10)));
     const fk = sp.sessions.find(x=>x.typ === 'fokus'); sp.ziel = fk ? { id:fk.id, text:fk.text } : { id:'', text:'' };
-    sp.sessions = sp.sessions.filter(x=>x.typ !== 'plan' && x.typ !== 'programm' && x.typ !== 'fokus');
+    sp.trainDays = new Set(sp.sessions.filter(x=>x.typ === 'training').map(x=>x.text || x.datum.slice(0, 10)));
+    sp.sessions = sp.sessions.filter(x=>x.typ !== 'plan' && x.typ !== 'programm' && x.typ !== 'fokus' && x.typ !== 'training');
     return sp.sessions;
   }
   function spOpen(){
@@ -12174,7 +12185,13 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const len = Math.ceil(buf.duration * 16000);
     const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000);
     const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
-    const r = await off.startRendering(); const d = r.getChannelData(0);
+    const r = await off.startRendering(); let d = r.getChannelData(0);
+    // Stille am Anfang/Ende abschneiden (Azure bricht sonst nach ~5 s Anfangsstille ab) und Pegel anheben
+    let peak = 0; for(let i = 0; i < d.length; i++){ const a = Math.abs(d[i]); if(a > peak) peak = a; }
+    const thr = Math.max(0.01, peak * 0.06), pad = 4000; let a0 = 0, a1 = d.length - 1;
+    while(a0 < d.length && Math.abs(d[a0]) < thr) a0++; while(a1 > a0 && Math.abs(d[a1]) < thr) a1--;
+    d = d.slice(Math.max(0, a0 - pad), Math.min(d.length, a1 + pad));
+    const gain = peak > 0 ? Math.min(12, 0.7 / peak) : 1; if(gain > 1.05){ d = d.map(v=>v * gain); }
     const out = new DataView(new ArrayBuffer(44 + d.length * 2));
     const ws = (o, t)=>{ for(let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
     ws(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); ws(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
@@ -12360,8 +12377,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const prompt = 'Du bist Logopäde und Sprechtrainer für Dominic (31, Agenturinhaber, Sales Calls). Hier ist seine aktuelle Analyse:\n' + (info || 'Noch keine Daten, erstelle einen ausgewogenen Einstiegsplan.') +
       (spZiele().length ? '\n\nSeine EIGENEN FOKUS-ZIELE (selbst gewählt, unbedingt berücksichtigen):\n' + spZiele().map((z, i)=>(i + 1) + '. ' + z).join('\n') + '\nRichte einen Teil des Plans gezielt daran aus: je Ziel genau 1 Übung, die diesem Ziel dient (markiere sie mit "ziel": true und nenne das Ziel im Titel oder in der Anleitung), und der Satz in "fokus" erwähnt die Ziele. Achte auf gesunde Technik, z. B. Stimme nie künstlich nach unten drücken.' : '') +
       '\n\nErstelle einen Trainingsplan, der GENAU seine schwächsten Punkte verbessert. Antworte NUR mit JSON in diesem Format:\n' +
-      '{"fokus":"ein Satz, worauf er sich die nächsten Tage konzentriert","uebungen":[{"titel":"kurzer Name","dauer":"z. B. 2 Min.","anleitung":"2 bis 3 Sätze, wie genau","ziel":false}],"zungenbrecher":"ein deutscher Zungenbrecher, der seine schwachen Laute trainiert","text_lesen":"ein Vorlesetext mit 4 bis 6 Sätzen, der seine schwachen Laute und Betonung gezielt trainiert","thema_frei":"ein Thema zum freien Sprechen für 60 Sekunden, passend zu seinem Alltag"}\n' +
-      (spZiele().length ? 'Genau ' + Math.min(5, 3 + spZiele().length) + ' Übungen (davon ' + spZiele().length + ' für seine eigenen Ziele, der Rest für seine Schwächen). ' : 'Genau 3 Übungen. ') + 'Wähle sie aus diesem Übungskatalog (Titel genau übernehmen) und passe die Anleitung konkret an seine Schwächen an, z. B. mit seinen schwachen Lauten oder Beispielwörtern:\n' + spKatalogText() + '\nAuch Zungenbrecher, Vorlesetext und Thema dürfen sein eigenes Ziel unterstützen. Deutsch, du-Form.';
+      '{"fokus":"ein Satz, worauf er sich die nächsten Tage konzentriert","uebungen":[{"titel":"kurzer Name","dauer":"z. B. 2 Min.","anleitung":"2 bis 3 Sätze, wie genau","ziel":false,"art":"timer | lesen | zunge | frei","text":"das Übungsmaterial zum laut Sprechen: Wortpaare, Sätze, Vorlesetext oder Thema; leer bei reinen Atem-/Lockerungsübungen"}],"zungenbrecher":"ein deutscher Zungenbrecher, der seine schwachen Laute trainiert","text_lesen":"ein Vorlesetext mit 4 bis 6 Sätzen, der seine schwachen Laute und Betonung gezielt trainiert","thema_frei":"ein Thema zum freien Sprechen für 60 Sekunden, passend zu seinem Alltag"}\n' +
+      (spZiele().length ? 'Genau ' + Math.min(5, 3 + spZiele().length) + ' Übungen (davon ' + spZiele().length + ' für seine eigenen Ziele, der Rest für seine Schwächen). ' : 'Genau 3 Übungen. ') + 'Wähle sie aus diesem Übungskatalog (Titel genau übernehmen) und passe die Anleitung konkret an seine Schwächen an, z. B. mit seinen schwachen Lauten oder Beispielwörtern:\n' + spKatalogText() + '\nJede Übung bekommt "art": "lesen" (Text vorlesen, z. B. Minimalpaare, Laut-Sätze, Korken-Text), "zunge" (Zungenbrecher), "frei" (freies Sprechen zu einem Thema) oder "timer" (nur Atem-, Stimm- oder Lockerungsübung ohne Aufnahme). Bei lesen, zunge und frei MUSS "text" das konkrete Material enthalten, damit er es direkt sprechen und aufnehmen kann. Auch Zungenbrecher, Vorlesetext und Thema dürfen sein eigenes Ziel unterstützen. Deutsch, du-Form.';
     try{
       const r = await callClaudeCoach(prompt); const j = JSON.parse((r.match(/\{[\s\S]*\}/) || [''])[0]);
       const fields = { 'Datum':new Date().toISOString(), 'Typ':'plan', 'Feedback':JSON.stringify(j) };
@@ -12391,7 +12408,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     let pl = sp.plan;
     // Plan älter als 7 Tage oder keiner da: neu erstellen, damit die Übungen zum aktuellen Stand passen
     if(!pl || (Date.now() - new Date(pl.datum).getTime()) > 7 * 864e5){ try{ pl = await spMakePlan(null); }catch(e){} }
-    sp.prog = { step:0, texts:{ zunge:(pl && pl.zungenbrecher) || '', lesen:(pl && pl.text_lesen) || '', frei:(pl && pl.thema_frei) || '' } };
+    sp.train = null; sp.prog = { step:0, texts:{ zunge:(pl && pl.zungenbrecher) || '', lesen:(pl && pl.text_lesen) || '', frei:(pl && pl.thema_frei) || '' } };
     Object.keys(sp.prog.texts).forEach(k=>{ if(!sp.prog.texts[k]) delete sp.prog.texts[k]; });
     renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
   }
@@ -12403,6 +12420,80 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const r = document.getElementById('spResult'); if(r) r.innerHTML = '';
     renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
   }
+  /* ----- Tagestraining: die Übungen aus dem Trainingsplan Schritt für Schritt ----- */
+  const spSecs = d=>{ const m = String(d || '').match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*Min/i); return m ? (+m[2] || +m[1]) * 60 : 120; };
+  function spTrainList(pl){
+    return (pl.uebungen || []).map(u=>{
+      let art = ['timer', 'lesen', 'zunge', 'frei'].includes(u.art) ? u.art : '', text = u.text || '';
+      if(!art){   // ältere Pläne ohne Angabe: aus dem Titel ableiten
+        const t = (u.titel + ' ' + u.anleitung).toLowerCase();
+        if(/zungenbrecher/.test(t)){ art = 'zunge'; text = pl.zungenbrecher || ''; }
+        else if(/pitch|erzähl|frei sprechen|begeister/.test(t)){ art = 'frei'; text = pl.thema_frei || ''; }
+        else if(/minimal|korken|lesen|satz|sätze|laut|betonung|pausen|silben|kontrast|endung|wortakzent/.test(t)){ art = 'lesen'; text = pl.text_lesen || ''; }
+        else art = 'timer';
+      }
+      if(art !== 'timer' && !text) art = 'timer';
+      return { titel:u.titel || 'Übung', dauer:u.dauer || '', anleitung:u.anleitung || '', ziel:!!u.ziel, art, text, sek: spSecs(u.dauer) };
+    });
+  }
+  async function spTrainStart(btn){
+    if(btn){ btn.disabled = true; btn.textContent = 'Wird vorbereitet ...'; }
+    let pl = sp.plan;
+    if(!pl || !(pl.uebungen || []).length || (Date.now() - new Date(pl.datum).getTime()) > 7 * 864e5 || !(pl.uebungen || []).some(u=>u.art)){ try{ pl = await spMakePlan(null); }catch(e){} }
+    if(!pl || !(pl.uebungen || []).length){ kgUndoToast('Erst einen Trainingsplan erstellen.'); renderSprechen(); return; }
+    sp.prog = null; sp.train = { i:0, list: spTrainList(pl) };
+    const st = sp.train.list[0]; if(st.art !== 'timer') sp.typ = st.art;
+    const r = document.getElementById('spResult'); if(r) r.innerHTML = '';
+    renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function spTrainNext(){
+    const T = sp.train; if(!T) return;
+    clearInterval(sp.tmrIv); sp.tmrIv = null;
+    T.i++;
+    if(T.i >= T.list.length){ spTrainDone(); return; }
+    const st = T.list[T.i]; sp.typ = st.art === 'timer' ? (st.text ? 'lesen' : sp.typ) : st.art;
+    const r = document.getElementById('spResult'); if(r) r.innerHTML = '';
+    renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function spTrainDone(){
+    sp.train = null; const t = todayStr();
+    if(!(sp.trainDays || new Set()).has(t)){
+      (sp.trainDays = sp.trainDays || new Set()).add(t);
+      airtableCreate(TABLE_SPRECHEN, { 'Datum':new Date().toISOString(), 'Typ':'training', 'Text':t }, ROUTINEN_BASE_ID).then(()=>cacheDrop(TABLE_SPRECHEN, ROUTINEN_BASE_ID)).catch(()=>{});
+      awardXP('sprechtrain:' + t, 'Sprech-Tagestraining', 20);
+    }
+    kgUndoToast('💪 Tagestraining geschafft');
+    renderSprechen(); window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function spTrainHtml(){
+    const T = sp.train, st = T.list[T.i], canT = sp.az && sp.az.configured && st.art !== 'frei' && st.text;
+    const mm = n=>Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    return `<div class="card sp-card sp-train">
+      <div class="sp-label">Übung ${T.i + 1} von ${T.list.length}${st.dauer ? ' · ' + escapeHtml(st.dauer) : ''}</div>
+      ${st.ziel ? '<em class="sp-train-ziel">🎯 Dein Ziel</em>' : ''}
+      <div class="sp-train-t">${escapeHtml(st.titel)}</div>
+      <div class="sp-train-a">${escapeHtml(st.anleitung)}</div>
+      <div class="sp-timer"><b id="spTmr">${mm(st.sek)}</b><button type="button" class="ghost" id="spTmrGo">▶ Timer</button><button type="button" class="aufg-link" id="spTmrReset">↺</button></div>
+      ${st.text ? `<div class="sp-label" style="margin-top:14px;">${st.art === 'frei' ? 'Thema' : 'Zum Sprechen'}</div><div class="sp-text ${st.art === 'frei' ? 'topic' : ''}">${escapeHtml(st.text)}</div>
+        ${canT ? `<div class="sp-tts"><button type="button" class="sp-tts-b" id="spTts">🔊 Vorsprechen</button><button type="button" class="sp-tts-b" id="spTtsSlow">🐢 Langsam</button></div>` : ''}
+        <div class="sp-rec-wrap"><button type="button" class="sp-rec" id="spRec" aria-label="Aufnahme starten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sp-rec-lbl">${st.art === 'timer' ? 'Optional aufnehmen' : 'Aufnehmen und auswerten lassen'}</div></div>` : ''}
+      <button type="button" class="primary" id="spTrainNext" style="width:100%;margin-top:14px;">${T.i >= T.list.length - 1 ? 'Training abschließen' : 'Weiter: ' + escapeHtml(T.list[T.i + 1].titel)}</button>
+    </div>`;
+  }
+  function spWireTrain(el){
+    const T = sp.train; if(!T) return; const st = T.list[T.i];
+    clearInterval(sp.tmrIv); sp.tmrIv = null;
+    let left = st.sek; const b = el.querySelector('#spTmr'), go = el.querySelector('#spTmrGo');
+    const mm = n=>Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    if(go) go.onclick = ()=>{
+      if(sp.tmrIv){ clearInterval(sp.tmrIv); sp.tmrIv = null; go.textContent = '▶ Weiter'; return; }
+      go.textContent = '⏸ Pause';
+      sp.tmrIv = setInterval(()=>{ left--; b.textContent = mm(Math.max(0, left)); if(left <= 0){ clearInterval(sp.tmrIv); sp.tmrIv = null; go.textContent = '✓ Fertig'; b.classList.add('done'); try{ navigator.vibrate && navigator.vibrate([150, 80, 150]); }catch(e){} if(window.kgLocalNotify && document.hidden) window.kgLocalNotify('Übung fertig', st.titel); } }, 1000);
+    };
+    const rs = el.querySelector('#spTmrReset'); if(rs) rs.onclick = ()=>{ clearInterval(sp.tmrIv); sp.tmrIv = null; left = st.sek; b.textContent = mm(left); b.classList.remove('done'); go.textContent = '▶ Timer'; };
+    const nx = el.querySelector('#spTrainNext'); if(nx) nx.onclick = spTrainNext;
+  }
+
   async function spProgDone(){
     sp.prog = null; const t = todayStr();
     if(!(sp.progDays || new Set()).has(t)){
@@ -12439,15 +12530,21 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(sp.rec) return;   // während der Aufnahme nicht neu zeichnen
     const T = SP_TYPES[sp.typ], text = spText();
     const isTopic = sp.typ === 'frei' || sp.typ === 'pitch';
-    const P = sp.prog, streak = spStreak(), doneToday = (sp.progDays || new Set()).has(todayStr());
+    const P = sp.prog, TR = sp.train, streak = spStreak(), doneToday = (sp.progDays || new Set()).has(todayStr()), trainToday = (sp.trainDays || new Set()).has(todayStr());
     const canTts = sp.az && sp.az.configured && (sp.typ === 'lesen' || sp.typ === 'zunge');
     el.innerHTML = `<div class="aufg-head"><h1>Sprechtraining</h1>${streak ? `<span class="sp-streak">🔥 ${streak}</span>` : ''}</div>
-      ${P ? `<div class="sp-progbar">${SP_PROG.map((x, i)=>`<div class="${i < P.step ? 'done' : i === P.step ? 'on' : ''}"><i></i><span>${x[1]}</span></div>`).join('')}</div>
+      ${TR ? `<div class="sp-progbar" style="grid-template-columns:repeat(${TR.list.length}, 1fr);">${TR.list.map((x, i)=>`<div class="${i < TR.i ? 'done' : i === TR.i ? 'on' : ''}"><i></i><span>${escapeHtml(x.titel)}</span></div>`).join('')}</div>
+          <button type="button" class="aufg-link" id="spTrainStop" style="margin:-4px 0 10px;">Training abbrechen</button>`
+        : P ? `<div class="sp-progbar">${SP_PROG.map((x, i)=>`<div class="${i < P.step ? 'done' : i === P.step ? 'on' : ''}"><i></i><span>${x[1]}</span></div>`).join('')}</div>
           <button type="button" class="aufg-link" id="spProgStop" style="margin:-4px 0 10px;">Programm abbrechen</button>`
-        : `<div class="card sp-progcard ${doneToday ? 'done' : ''}"><div><b>${doneToday ? '✓ Tagesprogramm erledigt' : '☀️ Tagesprogramm · 5 Min.'}</b><span>${doneToday ? 'Stark. Morgen geht es weiter' + (streak ? ', ' + streak + ' Tag' + (streak === 1 ? '' : 'e') + ' Streak.' : '.') : 'Aufwärmen, Zungenbrecher, Vorlesen, frei sprechen. Abgestimmt auf deine Schwächen.'}</span></div>
-            <button type="button" class="${doneToday ? 'ghost' : 'primary'}" id="spProgGo">${doneToday ? 'Nochmal' : 'Starten'}</button></div>
+        : `<div class="sp-day-row">
+            <div class="card sp-progcard ${doneToday ? 'done' : ''}"><div><b>${doneToday ? '✓ Tagesprogramm' : '☀️ Tagesprogramm'}</b><span>${doneToday ? 'Erledigt' + (streak ? ' · ' + streak + ' Tag' + (streak === 1 ? '' : 'e') + ' Streak' : '') : '5 Min.: Aufwärmen, Zungenbrecher, Vorlesen, frei sprechen'}</span></div>
+              <button type="button" class="${doneToday ? 'ghost' : 'primary'}" id="spProgGo">${doneToday ? 'Nochmal' : 'Starten'}</button></div>
+            <div class="card sp-progcard ${trainToday ? 'done' : ''}"><div><b>${trainToday ? '✓ Tagestraining' : '💪 Tagestraining'}</b><span>${trainToday ? 'Erledigt' : sp.plan && (sp.plan.uebungen || []).length ? (sp.plan.uebungen.length) + ' Übungen aus deinem Plan, mit Timer und Texten' : 'Dein Trainingsplan Schritt für Schritt'}</span></div>
+              <button type="button" class="${trainToday ? 'ghost' : 'primary'}" id="spTrainGo">${trainToday ? 'Nochmal' : 'Starten'}</button></div>
+          </div>
           <div class="sp-tabs">${Object.entries(SP_TYPES).map(([k, v])=>`<button type="button" data-t="${k}" class="${k === sp.typ ? 'on' : ''}">${v.icon} ${v.name}</button>`).join('')}</div>`}
-      ${P && P.step === 0 ? spWarmHtml() : `<div class="card sp-card">
+      ${TR ? spTrainHtml() : P && P.step === 0 ? spWarmHtml() : `<div class="card sp-card">
         <div class="sp-label">${isTopic ? 'Thema' : 'Text'}</div>
         <div class="sp-text ${isTopic ? 'topic' : ''}">${escapeHtml(text)}</div>
         <div class="sp-hint">${T.hint}</div>
@@ -12459,8 +12556,8 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
         </div>
       </div>`}
       <div id="spResult"></div>
-      ${P ? '' : spProfileHtml()}
-      ${P ? '' : spHistoryHtml()}
+      ${P || TR ? '' : spProfileHtml()}
+      ${P || TR ? '' : spHistoryHtml()}
       <div class="card sp-azcard">
         <div class="sp-azcard-head"><b>🔬 Aussprache-Analyse (Microsoft Azure)</b><span class="${sp.az && sp.az.configured ? 'on' : ''}">${sp.az && sp.az.configured ? 'aktiv · ' + escapeHtml(sp.az.region) : 'aus'}</span></div>
         <div class="hint" style="margin:6px 0 0;">Bewertet jeden Laut und jedes Wort, dazu Betonung, Satzmelodie und Pausen. Kostet bei Azure ca. 1 $ pro Stunde Aufnahme, also Cent-Beträge.</div>
@@ -12470,6 +12567,9 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     const $ = q=>el.querySelector(q) || {};
     $('#spProgGo').onclick = ()=>spProgStart(el.querySelector('#spProgGo'));
     $('#spProgStop').onclick = ()=>{ sp.prog = null; renderSprechen(); };
+    $('#spTrainGo').onclick = ()=>spTrainStart(el.querySelector('#spTrainGo'));
+    $('#spTrainStop').onclick = ()=>{ clearInterval(sp.tmrIv); sp.tmrIv = null; sp.train = null; renderSprechen(); };
+    spWireTrain(el);
     $('#spPlanBtn').onclick = ()=>spMakePlan(el.querySelector('#spPlanBtn'));
     $('#spKatBtn').onclick = openSpKatalog;
     $('#spZielSave').onclick = ()=>spZielSave(el.querySelector('#spZielSave'));
@@ -12576,6 +12676,7 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(SRC){
       const startSR = ()=>{ const r = new SRC(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = true; rec.sr = r;
         r.onresult = ev=>{ let it = ''; for(let i = ev.resultIndex; i < ev.results.length; i++){ const t = ev.results[i][0].transcript; if(ev.results[i].isFinal) rec.final += (rec.final ? ' ' : '') + t.trim(); else it += t; } rec.interim = it; const lv = document.getElementById('spLive'); if(lv) lv.textContent = (rec.final + ' ' + it).trim(); };
+        r.onerror = ev=>{ if(ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') rec.srErr = ev.error; };
         r.onend = ()=>{ if(!rec.stop && sp.rec === rec){ try{ startSR(); }catch(e){} } else if(rec.srDone) rec.srDone(); };
         try{ r.start(); }catch(e){} };
       startSR();
@@ -12613,19 +12714,31 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
     if(dur < 3){ kgUndoToast('Aufnahme zu kurz.'); return; }
     spShowResult(m, null, null, audioUrl, transcript);
     const r = document.getElementById('spResult'); if(r) r.scrollIntoView({ behavior:'smooth', block:'start' });
-    let az = null;
+    let az = null; let tr = transcript;
     if(sp.az && sp.az.configured && rec.chunks.length){
       const f = document.getElementById('spFb'); if(f) f.innerHTML = '<div class="loading">Azure prüft deine Aussprache Laut für Laut ...</div>';
       try{
         const wav = await spToWav(new Blob(rec.chunks, { type: rec.chunks[0].type || 'audio/webm' }));
         const ref = (sp.typ === 'lesen' || sp.typ === 'zunge') ? spText() : '';
         az = await kgApi('speech.php?action=assess', { audio: wav, text: ref });
+        // Azure erkennt meist genauer als die Browser-Erkennung: dann deren Text für Tempo, Füllwörter usw. nehmen
+        if(az.text && spWords(az.text).length > spWords(transcript).length * 0.8){
+          tr = az.text; Object.assign(m, spAnalyze(rec.frames, dur, tr)); m.textQuelle = 'azure';
+        }
         m.azure = spAzureSummary(az);
-        if(!transcript && az.text) m.woerter = spWords(az.text).length;
       }catch(e){ m.azureFehler = e.message; }
-      spShowResult(m, null, null, audioUrl, transcript, az);
+      spShowResult(m, null, null, audioUrl, tr, az);
     }
-    spFeedback(m, transcript, audioUrl, az);
+    if(!tr){
+      const why = rec.srErr === 'not-allowed' || rec.srErr === 'service-not-allowed' ? 'Die Spracherkennung ist im Browser blockiert (Einstellungen → Safari → Spracherkennung erlauben).'
+        : rec.srErr === 'network' ? 'Die Spracherkennung braucht Internet und war nicht erreichbar.'
+        : rec.srErr === 'audio-capture' ? 'Das Mikrofon war für die Spracherkennung belegt.'
+        : !window.SpeechRecognition && !window.webkitSpeechRecognition ? 'Dieser Browser hat keine eingebaute Spracherkennung.'
+        : 'Die Spracherkennung hat nichts verstanden. Prüf, ob der Pegel beim Sprechen ausschlägt.';
+      m.erkennungFehler = why + (sp.az && sp.az.configured ? '' : ' Tipp: Mit der Azure-Analyse wird zusätzlich über Azure erkannt.');
+      spShowResult(m, null, null, audioUrl, tr, az);
+    }
+    spFeedback(m, tr, audioUrl, az);
   }
   function spAnalyze(frames, dur, transcript){
     const m = { dauer: Math.round(dur) };
@@ -12710,15 +12823,18 @@ Gib NUR den fertigen Antworttext aus, ohne Erklärungen.`;
         ${spTile(m.repeats != null ? m.repeats : '–', 'Doppelt gesagt', m.repeats > 2 ? 'bad' : m.repeats ? 'mid' : 'good', m.repeatWords && m.repeatWords.length ? m.repeatWords.join(', ') : 'z. B. „ich ich“')}
       </div>
       ${m.unklar && m.unklar.length && !m.azure ? `<div class="sp-unklar"><b>Nicht oder anders erkannt:</b> ${m.unklar.map(escapeHtml).join(', ')}</div>` : ''}
+      ${m.erkennungFehler ? `<div class="sp-az-err">⚠️ ${escapeHtml(m.erkennungFehler)}</div>` : ''}
       ${spAzureHtml(m, az)}
       ${audioUrl ? `<audio controls src="${audioUrl}" class="sp-audio"></audio>` : ''}
       ${transcript ? `<details class="sp-trans"><summary>Was die Spracherkennung verstanden hat</summary><div>${escapeHtml(transcript)}</div></details>` : ''}
       <div class="sp-fb" id="spFb">${feedback ? renderSimpleMarkdown(feedback) : '<div class="loading">Der Logopäde hört sich das an ...</div>'}</div>
-      ${sp.prog ? `<div class="nav-row" style="margin-top:14px;"><button type="button" class="ghost" id="spAgain">🎙️ Nochmal</button><button type="button" class="primary" id="spProgNext">${sp.prog.step >= SP_PROG.length - 1 ? 'Programm abschließen ✓' : 'Weiter: ' + SP_PROG[sp.prog.step + 1][1]}</button></div>`
+      ${sp.train ? `<div class="nav-row" style="margin-top:14px;"><button type="button" class="ghost" id="spAgain">🎙️ Nochmal</button><button type="button" class="primary" id="spTrainNext2">${sp.train.i >= sp.train.list.length - 1 ? 'Training abschließen' : 'Weiter: ' + escapeHtml(sp.train.list[sp.train.i + 1].titel)}</button></div>`
+        : sp.prog ? `<div class="nav-row" style="margin-top:14px;"><button type="button" class="ghost" id="spAgain">🎙️ Nochmal</button><button type="button" class="primary" id="spProgNext">${sp.prog.step >= SP_PROG.length - 1 ? 'Programm abschließen ✓' : 'Weiter: ' + SP_PROG[sp.prog.step + 1][1]}</button></div>`
         : `<button type="button" class="primary" id="spAgain" style="width:100%;margin-top:14px;">🎙️ Nochmal</button>`}
     </div>`;
     el.querySelector('#spAgain').onclick = ()=>{ el.innerHTML = ''; spStart(); };
     const pn = el.querySelector('#spProgNext'); if(pn) pn.onclick = spProgNext;
+    const tn = el.querySelector('#spTrainNext2'); if(tn) tn.onclick = spTrainNext;
     el.querySelectorAll('.sp-w[data-i]').forEach(w=>w.onclick = ()=>{
       const x = az.words[+w.dataset.i], d = el.querySelector('#spAzDetail');
       const err = { Mispronunciation:'falsch ausgesprochen', Omission:'ausgelassen', Insertion:'zusätzlich gesagt', None:'' }[x.e] || x.e;

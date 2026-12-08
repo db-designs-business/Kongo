@@ -72,11 +72,14 @@ switch ($action) {
     $ref = trim((string)($in['text'] ?? ''));
     $parts = sp_split_wav($wav);
     if (count($parts) > 1) $ref = '';   // Vorgabetext lässt sich nicht sicher auf Stücke verteilen: dann frei bewerten
-    $res = []; $words = [];
+    $res = []; $words = []; $stats = [];
     $acc = ['AccuracyScore' => 0, 'FluencyScore' => 0, 'ProsodyScore' => 0, 'CompletenessScore' => 0, 'PronScore' => 0]; $wt = 0; $have = [];
     try {
       foreach (array_slice($parts, 0, 11) as $p) {
         $j = sp_assess($c, $p, $ref);
+        // Mit Vorgabetext nichts erkannt: einmal ohne Vorgabe versuchen
+        if ((($j['RecognitionStatus'] ?? '') !== 'Success' || empty($j['NBest'][0])) && $ref !== '') { $j = sp_assess($c, $p, ''); }
+        $stats[] = $j['RecognitionStatus'] ?? '?';
         if (($j['RecognitionStatus'] ?? '') !== 'Success' || empty($j['NBest'][0])) continue;
         $nb = $j['NBest'][0]; $w = max(1, count($nb['Words'] ?? []));
         foreach ($acc as $k => $_) if (isset($nb[$k])) { $acc[$k] += $nb[$k] * $w; $have[$k] = ($have[$k] ?? 0) + $w; }
@@ -90,7 +93,10 @@ switch ($action) {
         }
       }
     } catch (RuntimeException $e) { kg_json(['error' => ['message' => $e->getMessage()]], 502); }
-    if (!$wt) kg_json(['error' => ['message' => 'Azure hat in der Aufnahme keine Sprache erkannt.']], 422);
+    if (!$wt) {
+      $why = in_array('InitialSilenceTimeout', $stats) ? 'Am Anfang war zu lange Stille.' : (in_array('NoMatch', $stats) ? 'Die Sprache war zu leise oder undeutlich für die Erkennung.' : 'Status: ' . implode(', ', array_unique($stats)));
+      kg_json(['error' => ['message' => 'Azure hat keine Sprache erkannt. ' . $why]], 422);
+    }
     $scores = []; foreach ($acc as $k => $v) if (!empty($have[$k])) $scores[$k] = round($v / $have[$k], 1);
     kg_json(['ok' => true, 'scores' => $scores, 'text' => trim(implode(' ', $res)), 'words' => array_slice($words, 0, 400), 'scripted' => $ref !== '', 'parts' => count($parts)]);
 }
