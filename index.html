@@ -2007,6 +2007,19 @@
 .tg-eitem button{ height:40px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); font-size:16px; cursor:pointer; padding:0; }
 .tg-eitem button:disabled{ opacity:.25; }
 .tg-enew button{ border-color:rgba(34,227,211,.5); color:var(--forest); font-size:20px; }
+.tg-quick{ display:flex; gap:6px; border-top:1px solid rgba(255,255,255,.05); padding:8px 0 4px; }
+.tg-quick input{ flex:1; min-width:0; margin:0; background:transparent; border:0; padding:8px 0 8px 36px; font-size:15px; color:var(--ink); box-shadow:none; }
+.tg-quick input::placeholder{ color:var(--ink-soft); opacity:.7; }
+.tg-quick input:focus{ outline:none; box-shadow:none; }
+.tg-quick button{ width:36px; height:36px; border-radius:50%; border:1px solid rgba(34,227,211,.4); background:transparent; color:var(--forest); font-size:18px; padding:0; cursor:pointer; opacity:0; transition:opacity 150ms ease; }
+.tg-quick:focus-within button{ opacity:1; }
+.tg-newblock{ margin-top:16px; padding:14px; border-radius:18px; border:1px dashed rgba(34,227,211,.3); }
+.tg-nb-row{ display:flex; align-items:center; gap:8px; margin-top:8px; }
+.tg-nb-row input{ margin:0; flex:1; min-width:0; }
+.tg-nb-row span{ color:var(--ink-soft); }
+.tg-nb-row input[type=time]{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:12px; color:var(--ink); font-family:var(--font); font-size:16px; padding:11px 12px; min-height:46px; color-scheme:dark; }
+.tg-nb-row input[type=time]:focus{ outline:none; border-color:var(--forest); }
+.tg-nb-row button{ flex:0 0 auto; min-height:46px; padding:0 18px; }
 @media (min-width:1024px){ #tgRoot{ max-width:680px; } }
 @media (prefers-reduced-motion: reduce){ .tg-check svg, .tg-prog-bar i{ transition:opacity .15s ease !important; } }
 </style>
@@ -13024,7 +13037,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         return `<section class="tg-block${b === cur ? ' now' : ''}${full ? ' full' : ''}" data-b="${b.id}">
           <div class="tg-dot"></div>
           <header>
-            <div class="tg-time">${escapeHtml(b.von || '')}${b.bis ? ' – ' + escapeHtml(b.bis) : ''}${b === cur ? `<em>${tgMin(b.von) > new Date().getHours() * 60 + new Date().getMinutes() ? 'Als Nächstes' : 'Jetzt'}</em>` : ''}</div>
+            <div class="tg-time">${tgSpan(b)}${b === cur ? `<em>${tgMin(b.von) > new Date().getHours() * 60 + new Date().getMinutes() ? 'Als Nächstes' : 'Jetzt'}</em>` : ''}</div>
             <div class="tg-name"><b>${escapeHtml(b.name)}</b><span>${b.items.length ? n + '/' + b.items.length : ''}${mins ? ' · ' + mins + ' Min.' : ''}</span><button type="button" class="tg-edit" data-edit="${b.id}" aria-label="Block bearbeiten">✎</button></div>
           </header>
           <div class="tg-items">${b.items.map(i=>{ const lk = tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
@@ -13033,15 +13046,36 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
               <span class="tg-text">${escapeHtml(i.text)}</span>
               ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
               ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
-            </div>`; }).join('') || '<div class="hint" style="margin:0;">Noch keine Punkte. Tippe auf ✎.</div>'}</div>
+            </div>`; }).join('') }</div>
+          <form class="tg-quick" data-q="${b.id}"><input type="text" list="tgHabits" placeholder="+ Gewohnheit oder Aufgabe" maxlength="80" enterkeyhint="done" autocomplete="off"><button type="submit" aria-label="Hinzufügen">+</button></form>
         </section>`; }).join('')}</div>`
-        : `<div class="card"><div class="empty">${tg.blocks.length ? 'Für diesen Tag ist nichts geplant.' : 'Plane hier deinen Tag in Blöcken: Morgenroutine, nach der Baustelle, Abend. Jeder Block bekommt seine Punkte zum Abhaken.'}</div>
-          ${tg.blocks.length ? '' : '<button type="button" class="primary" id="tgSeed" style="width:100%;margin-top:12px;">Mit Beispiel-Tag starten</button>'}</div>`}
-      <button type="button" class="add-item-btn" id="tgAdd" style="margin-top:14px;">+ Block hinzufügen</button>`;
+        : `<div class="card"><div class="empty">${tg.blocks.length ? 'Für diesen Tag ist nichts geplant.' : 'Leg deinen ersten Zeitblock an, z. B. „5:00 – 7:00 Uhr: Morgenroutine“, und trag darunter deine Gewohnheiten ein.'}</div></div>`}
+      <form class="tg-newblock" id="tgNew">
+        <div class="step-label">Neuer Zeitblock</div>
+        <div class="tg-nb-row"><input type="time" id="tgNVon" aria-label="Von" required><span>–</span><input type="time" id="tgNBis" aria-label="Bis"></div>
+        <div class="tg-nb-row"><input type="text" id="tgNName" placeholder="Name, z. B. Morgenroutine" maxlength="60" required enterkeyhint="done"><button type="submit" class="primary">Anlegen</button></div>
+      </form>
+      <datalist id="tgHabits">${[...new Set((typeof habitsCache !== 'undefined' ? habitsCache : []).map(h=>h.name).concat(tg.blocks.flatMap(b=>b.items.map(i=>i.text))).filter(Boolean))].slice(0, 60).map(n=>`<option value="${escapeHtml(n)}">`).join('')}</datalist>`;
     el.querySelector('#tgPrev').onclick = ()=>{ tg.day = shiftDay(tg.day, -1); tgRender(); };
     el.querySelector('#tgNext').onclick = ()=>{ tg.day = shiftDay(tg.day, 1); tgRender(); };
-    el.querySelector('#tgAdd').onclick = ()=>tgEdit(null);
-    const sd = el.querySelector('#tgSeed'); if(sd) sd.onclick = ()=>tgSeed(sd);
+    el.querySelector('#tgNew').onsubmit = async e=>{
+      e.preventDefault();
+      const name = el.querySelector('#tgNName').value.trim(), von = el.querySelector('#tgNVon').value, bis = el.querySelector('#tgNBis').value; if(!name || !von) return;
+      const d = { name, von, bis, tage:[0, 1, 2, 3, 4, 5, 6], push:false, items:[] };
+      try{ const id = await airtableCreate(TABLE_TAG, { 'Name':name, 'Von':von, 'Bis':bis, 'Tage':d.tage.join(',') }, ROUTINEN_BASE_ID); tg.blocks.push({ id, ...d }); cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID); tgRender();
+        const q = document.querySelector(`#tgRoot .tg-quick[data-q="${id}"] input`); if(q) q.focus(); }catch(err){ kgUndoToast('Anlegen fehlgeschlagen.'); }
+    };
+    el.querySelectorAll('.tg-quick').forEach(f=>f.onsubmit = async e=>{
+      e.preventDefault();
+      const inp = f.querySelector('input'); let t = inp.value.trim(); if(!t) return;
+      const b = tg.blocks.find(x=>x.id === f.dataset.q); if(!b) return;
+      // "25 min Lesen" oder "Lesen 25 Min" -> Minuten herauslesen
+      let min = 0; const m = /^(\d{1,3})\s*(?:min\.?|minuten)\s+(.+)$/i.exec(t) || /^(.+?)\s+(\d{1,3})\s*(?:min\.?|minuten)$/i.exec(t);
+      if(m){ if(/^\d/.test(m[1])){ min = +m[1]; t = m[2]; } else { min = +m[2]; t = m[1]; } }
+      b.items.push({ id:tgId(), text:t.charAt(0).toUpperCase() + t.slice(1), min });
+      tgRender(); const q = document.querySelector(`#tgRoot .tg-quick[data-q="${b.id}"] input`); if(q) q.focus();
+      try{ await airtableFetch(TABLE_TAG + '/' + b.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Items':JSON.stringify(b.items) } }) }, ROUTINEN_BASE_ID); cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID); }catch(err){ kgUndoToast('Konnte nicht gespeichert werden.'); }
+    });
     el.querySelectorAll('[data-edit]').forEach(b=>b.onclick = ()=>tgEdit(tg.blocks.find(x=>x.id === b.dataset.edit)));
     el.querySelectorAll('.tg-item').forEach(row=>{
       const id = row.dataset.i;
@@ -13067,6 +13101,8 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     if(on){ try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} }
     renderHomeTag();
   }
+  const tgHm = t=>{ const m = tgMin(t); return m == null ? '' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+  const tgSpan = b=>b.von ? tgHm(b.von) + (b.bis ? ' – ' + tgHm(b.bis) : '') + ' Uhr' : '';
   const tgFmt = s=>Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   function tgTimer(itemId){
     const T = tg.timer;
