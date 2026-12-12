@@ -95,6 +95,32 @@ if ($type === 'slack' || $type === 'upwork') {
   if ($upMsgs) echo kg_push_all($upMsgs) . " Gerät(e) für Upwork benachrichtigt\n";
   if ($type === 'upwork') exit(0);
 }
+// Tagesablauf: zum Start eines Blocks erinnern (läuft im 5-Minuten-Takt mit)
+if ($type === 'slack') {
+  try {
+    $now = new DateTime('now', new DateTimeZone('Europe/Berlin'));
+    $nowMin = (int)$now->format('G') * 60 + (int)$now->format('i'); $wd = ((int)$now->format('N')) - 1; $day = $now->format('Y-m-d');
+    $tgMsgs = [];
+    foreach ($prefsAll as $u => $p) {
+      if (!n_on($p, 'tagesablauf')) continue;
+      $st = kg_db()->prepare('SELECT id, fields FROM records WHERE user_id=? AND base=? AND tbl=?'); $st->execute([$u, 'appFqTB9ogHBBIFU9', 'tblKgTagesplan001']);
+      $sent = kg_get($u, 'tag_push_sent', []); if (($sent['day'] ?? '') !== $day) $sent = ['day' => $day, 'ids' => []];
+      foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $f = json_decode($r['fields'], true) ?: [];
+        if (empty($f['Erinnern']) || !preg_match('/^(\d{1,2}):(\d{2})$/', $f['Von'] ?? '', $m)) continue;
+        $tage = array_map('intval', array_filter(explode(',', $f['Tage'] ?? '0,1,2,3,4,5,6'), fn($x) => $x !== ''));
+        $start = (int)$m[1] * 60 + (int)$m[2];
+        if (!in_array($wd, $tage, true) || $nowMin < $start || $nowMin - $start > 9 || in_array($r['id'], $sent['ids'], true)) continue;
+        $items = json_decode($f['Items'] ?? '[]', true) ?: [];
+        $body = implode(' · ', array_map(fn($i) => ($i['text'] ?? '') . (!empty($i['min']) ? ' ' . $i['min'] . ' Min.' : ''), array_slice($items, 0, 5)));
+        $tgMsgs[] = ['title' => '🗓️ ' . ($f['Name'] ?? 'Mein Tag') . ' · ' . $f['Von'], 'body' => $body ?: 'Dein Block startet jetzt.', 'url' => './?open=tag', 'tag' => 'tag-' . $r['id']];
+        $sent['ids'][] = $r['id'];
+      }
+      kg_set($u, 'tag_push_sent', $sent);
+    }
+    if ($tgMsgs) echo kg_push_all($tgMsgs) . " Gerät(e) für Tagesablauf benachrichtigt\n";
+  } catch (Throwable $e) { echo 'Tagesablauf-Fehler: ' . $e->getMessage() . "\n"; }
+}
 if ($type === 'slack') {
   require_once __DIR__ . '/../api/slack_lib.php';
   $new = [];

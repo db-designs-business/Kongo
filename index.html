@@ -179,7 +179,7 @@
   .add-item-btn{
     background:rgba(34,227,211,.04); border:1px dashed rgba(34,227,211,.35); color:var(--forest);
     font-family:var(--font); font-size:13.5px; font-weight:600; padding:12px 14px; border-radius:12px;
-    cursor:pointer; margin-top:2px; min-height:46px; transition:all .2s;
+    cursor:pointer; margin-top:2px; min-height:46px; transition:background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform 160ms var(--ease-out);
   }
   .add-item-btn:hover{ border-style:solid; background:var(--spark-soft); box-shadow:0 0 18px rgba(34,227,211,.15); }
   .yesno{display:flex;gap:10px;margin-bottom:14px;}
@@ -204,7 +204,7 @@
   button.primary:hover{ box-shadow:0 0 32px rgba(34,227,211,.5), 0 8px 20px rgba(0,0,0,.4); transform:translateY(-1px); }
   button.ghost{
     background:transparent; color:var(--ink); border:1px solid rgba(255,255,255,.16);
-    padding:13px 20px; border-radius:999px; font-size:14.5px; cursor:pointer; min-height:46px; font-weight:600; transition:all .2s;
+    padding:13px 20px; border-radius:999px; font-size:14.5px; cursor:pointer; min-height:46px; font-weight:600; transition:background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform 160ms var(--ease-out);
   }
   button.ghost:hover{ border-color:var(--forest); color:var(--forest); }
   button:disabled{opacity:.4;cursor:not-allowed;transform:none;}
@@ -312,7 +312,7 @@
     content:'↗'; position:absolute; right:16px; top:50%; transform:translateY(-50%);
     width:30px; height:30px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     border:1px solid rgba(34,227,211,.4); color:var(--forest); font-size:14px; font-weight:700;
-    transition:all .2s;
+    transition:background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s var(--ease-out);
   }
   .home-link:hover{ border-color:rgba(34,227,211,.5); transform:translateY(-2px); box-shadow:0 18px 40px rgba(0,0,0,.5), 0 0 24px rgba(34,227,211,.12); }
   .home-link:hover::before{ opacity:1; }
@@ -386,7 +386,7 @@
   .prio-check{
     flex-shrink:0; width:28px; height:28px; border-radius:999px; border:2px solid rgba(34,227,211,.5);
     background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center;
-    color:#04110F; font-size:15px; font-weight:800; padding:0; transition:all .2s;
+    color:#04110F; font-size:15px; font-weight:800; padding:0; transition:background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform 160ms var(--ease-out);
   }
   .prio-item.done .prio-check{ background:var(--forest); border-color:var(--forest); box-shadow:0 0 12px var(--forest-glow); }
   .prio-title{ flex:1; min-width:0; font-size:16px; font-weight:600; color:var(--ink); }
@@ -475,7 +475,7 @@
   .xp-toast{
     position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translate(-50%, 20px); opacity:0; z-index:200;
     background:var(--forest); color:#04110F; font-weight:800; font-size:15px; padding:10px 18px; border-radius:999px;
-    box-shadow:0 0 26px var(--forest-glow), 0 10px 30px rgba(0,0,0,.5); transition:all .3s ease; pointer-events:none; white-space:nowrap;
+    box-shadow:0 0 26px var(--forest-glow), 0 10px 30px rgba(0,0,0,.5); transition:opacity .3s ease, transform .3s var(--ease-out); pointer-events:none; white-space:nowrap;
   }
   .xp-toast.show{ opacity:1; transform:translate(-50%, 0); }
   .xp-toast.big{ font-size:17px; padding:14px 22px; letter-spacing:.02em; }
@@ -762,7 +762,7 @@
     background:rgba(255,255,255,.03); color:var(--ink-soft);
     border:1px solid var(--line-soft); border-radius:999px;
     padding:8px 14px; min-height:38px; margin:0 0 18px;
-    font-size:13.5px; font-weight:600; cursor:pointer; transition:all .2s;
+    font-size:13.5px; font-weight:600; cursor:pointer; transition:background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform 160ms var(--ease-out);
   }
   .back-btn:hover, .back-btn:active{ color:var(--forest); border-color:rgba(34,227,211,.5); }
   /* ---------- Login ---------- */
@@ -1952,6 +1952,63 @@
 .sp-timer b.done{ color:var(--forest); }
 .sp-timer .ghost{ padding:8px 16px; min-height:40px; border-radius:999px; }
 .sp-progbar span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+/* ---------- Feinschliff: Bewegung nur dort, wo sie hilft ---------- */
+/* Menü wächst aus seinem Knopf (oben rechts) statt hart zu erscheinen */
+.nav-menu{ transform-origin:top right; transition:opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+@starting-style{ .nav-menu{ opacity:0; transform:scale(.96); } }
+/* Hover-Bewegung nur mit Maus; auf Touch bleibt sie sonst nach dem Tippen hängen */
+@media (hover:none){ button.primary:hover:not(:active), .home-link:hover:not(:active){ transform:none; } .home-link:hover{ box-shadow:none; } }
+/* Abhak-Kreise: Haken blendet ein statt zu springen */
+.prio-item.done .prio-check{ transition:background-color 160ms ease, border-color 160ms ease, box-shadow .2s ease, transform 160ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce){ .nav-menu{ transition:opacity 150ms ease; } @starting-style{ .nav-menu{ transform:none; } } }
+/* ---------- Mein Tag (Tagesablauf) ---------- */
+:root{ --ease-out:cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer:cubic-bezier(0.32, 0.72, 0, 1); }
+.tg-top{ display:flex; align-items:center; justify-content:space-between; margin:4px 0 12px; }
+.tg-daynav{ display:flex; align-items:center; gap:4px; }
+.tg-daynav b{ min-width:92px; text-align:center; font-size:16px; }
+.tg-daynav button{ width:40px; height:40px; border-radius:50%; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink); font-size:20px; line-height:1; cursor:pointer; padding:0; }
+.tg-prog{ display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.tg-prog-bar{ flex:1; height:6px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; }
+.tg-prog-bar i{ display:block; height:100%; background:var(--forest); border-radius:3px; transform-origin:left; transition:transform 300ms var(--ease-out); }
+.tg-prog span{ font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.tg-line{ position:relative; padding-left:22px; }
+.tg-line::before{ content:''; position:absolute; left:5px; top:8px; bottom:8px; width:2px; background:rgba(255,255,255,.08); border-radius:1px; }
+.tg-block{ position:relative; margin-bottom:14px; padding:14px 14px 8px; border-radius:18px; background:var(--paper-raised, rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.06); transition:border-color 200ms ease; }
+.tg-dot{ position:absolute; left:-22px; top:18px; width:12px; height:12px; border-radius:50%; background:#0b1214; border:2px solid rgba(255,255,255,.25); transition:background-color 200ms ease, border-color 200ms ease; }
+.tg-block.now{ border-color:rgba(34,227,211,.45); box-shadow:0 0 0 1px rgba(34,227,211,.12), 0 8px 30px rgba(34,227,211,.07); }
+.tg-block.now .tg-dot{ border-color:var(--forest); box-shadow:0 0 10px var(--forest-glow, rgba(34,227,211,.6)); }
+.tg-block.full .tg-dot{ background:var(--forest); border-color:var(--forest); }
+.tg-time{ font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--ink-soft); font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:8px; }
+.tg-time em{ font-style:normal; letter-spacing:.04em; font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(34,227,211,.14); color:var(--forest); }
+.tg-name{ display:flex; align-items:baseline; gap:10px; margin-top:3px; }
+.tg-name b{ font-size:18px; font-weight:800; letter-spacing:-.01em; }
+.tg-name span{ font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+.tg-edit{ margin-left:auto; border:0; background:transparent; color:var(--ink-soft); font-size:15px; width:36px; height:36px; border-radius:50%; cursor:pointer; padding:0; }
+.tg-items{ margin-top:6px; }
+.tg-item{ display:flex; align-items:center; gap:10px; min-height:48px; border-top:1px solid rgba(255,255,255,.05); }
+.tg-item:first-child{ border-top:0; }
+.tg-check{ flex:0 0 26px; width:26px; height:26px; border-radius:50%; border:2px solid rgba(255,255,255,.28); background:transparent; color:#04201d; padding:0; display:grid; place-items:center; cursor:pointer; position:relative; transition:background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out); }
+.tg-check::after{ content:''; position:absolute; inset:-11px; }
+.tg-check svg{ width:15px; height:15px; opacity:0; transform:scale(.6); transition:opacity 140ms ease, transform 200ms var(--ease-out); }
+.tg-item.on .tg-check{ background:var(--forest); border-color:var(--forest); }
+.tg-item.on .tg-check svg{ opacity:1; transform:scale(1); }
+.tg-text{ flex:1; font-size:15.5px; cursor:pointer; padding:12px 0; transition:color 160ms ease, opacity 160ms ease; }
+.tg-item.on .tg-text{ color:var(--ink-soft); text-decoration:line-through; text-decoration-color:rgba(255,255,255,.25); }
+.tg-go{ border:0; background:transparent; color:var(--ink-soft); font-size:15px; width:36px; height:36px; border-radius:50%; cursor:pointer; padding:0; }
+.tg-tmr{ flex:0 0 auto; min-width:64px; height:34px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:transparent; color:var(--ink); font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; cursor:pointer; padding:0 12px; }
+.tg-tmr.run{ border-color:var(--forest); color:var(--forest); background:rgba(34,227,211,.08); }
+.tg-item.on .tg-tmr:not(.run){ opacity:.4; }
+.tg-days{ display:flex; gap:5px; margin-top:12px; }
+.tg-days button{ flex:1; height:38px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); font-size:13px; font-weight:700; cursor:pointer; padding:0; }
+.tg-days button.on{ background:rgba(34,227,211,.14); border-color:rgba(34,227,211,.5); color:var(--forest); }
+.tg-eitem{ display:grid; grid-template-columns:1fr 76px 36px 36px; gap:6px; align-items:center; margin-top:8px; }
+.tg-eitem.tg-enew{ grid-template-columns:1fr 76px 78px; }
+.tg-eitem input{ margin:0; min-width:0; }
+.tg-eitem button{ height:40px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); font-size:16px; cursor:pointer; padding:0; }
+.tg-eitem button:disabled{ opacity:.25; }
+.tg-enew button{ border-color:rgba(34,227,211,.5); color:var(--forest); font-size:20px; }
+@media (min-width:1024px){ #tgRoot{ max-width:680px; } }
+@media (prefers-reduced-motion: reduce){ .tg-check svg, .tg-prog-bar i{ transition:opacity .15s ease !important; } }
 </style>
 </head>
 <body>
@@ -2036,7 +2093,7 @@
       <div class="nav-user" id="navUser"></div>
       <div class="nav-group">Tagesroutine</div>
       <button type="button" class="nav-menu-item" data-tab="reflexion">Reflexion</button>
-      <button type="button" class="nav-menu-item" data-tab="routinen">Routinen</button>
+      <button type="button" class="nav-menu-item" data-tab="routinen">Mein Tag</button>
       <button type="button" class="nav-menu-item" data-tab="aktivitaeten">Übungen</button>
       <button type="button" class="nav-menu-item" id="navPomo">🍅 Pomodoro</button>
       <div class="nav-group">Planen & Auswerten</div>
@@ -2106,8 +2163,8 @@
         <span class="home-link-sub">Tages-, Wochen-, Monats-, Quartals- oder Jahresrückblick</span>
       </button>
       <button type="button" class="home-link" id="homeToRoutinen">
-        <span class="home-link-title">Routinen</span>
-        <span class="home-link-sub">Eine Routine ausführen</span>
+        <span class="home-link-title">Mein Tag</span>
+        <span class="home-link-sub">Dein Tagesablauf</span>
       </button>
       <button type="button" class="home-link" id="homeToAufgaben">
         <span class="home-link-title">Aufgaben</span>
@@ -2181,8 +2238,10 @@
   </div>
 
   <div id="panelRoutinen" style="display:none;">
-    <h1>Routinen</h1>
-    <div class="sub">Gewohnheiten anlegen, zu Routinen bündeln und ausführen.</div>
+    <h1>Mein Tag</h1>
+    <div class="sub">Dein täglicher Ablauf in Blöcken.</div>
+    <div id="tgRoot"></div>
+    <div id="routinenLegacy" hidden>
 
     <div class="card">
       <div class="step-label">Gewohnheiten</div>
@@ -2207,6 +2266,7 @@
     <div style="margin-top:24px;">
       <button class="journal-toggle" id="routineLogToggle">Bisherige Ausführungen anzeigen</button>
       <div id="routineLogList" style="display:none;"></div>
+    </div>
     </div>
   </div>
 
@@ -2691,7 +2751,7 @@
   </button>
   <button type="button" class="bb-item bb-desk" data-tab="routinen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
-    <span>Routinen</span>
+    <span>Mein Tag</span>
   </button>
   <button type="button" class="bb-item bb-desk" data-tab="ziele">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>
@@ -2721,7 +2781,7 @@
       <button type="button" class="quick-btn" data-q="evening"><span>🌙</span>Abendreflexion</button>
       <button type="button" class="quick-btn" data-q="training"><span>🏋️</span>Training starten</button>
       <button type="button" class="quick-btn" data-q="weight"><span>⚖️</span>Gewicht eintragen</button>
-      <button type="button" class="quick-btn" data-q="routine"><span>🔁</span>Routine starten</button>
+      <button type="button" class="quick-btn" data-q="routine"><span>🗓️</span>Mein Tag</button>
       <button type="button" class="quick-btn" data-q="lesen"><span>📖</span>Lesen</button>
       <button type="button" class="quick-btn" data-q="sprech"><span>🗣️</span>Sprechübung</button>
       <button type="button" class="quick-btn" data-q="ziele"><span>🎯</span>Ziele</button>
@@ -12886,6 +12946,207 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     }catch(e){}
   }
 
+  /* =========================================================
+     TAGESABLAUF: Zeitblöcke mit Punkten, täglich abhaken (ersetzt die alte Routinen-Ansicht)
+     ========================================================= */
+  const TABLE_TAG = 'tblKgTagesplan001', TABLE_TAG_LOG = 'tblKgTagesLog0001';
+  const TG_DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const tg = { blocks:null, log:null, day:todayStr(), timer:null };
+  const tgId = ()=>Math.random().toString(36).slice(2, 9);
+  const tgWd = d=>(new Date(d + 'T12:00:00').getDay() + 6) % 7;   // 0 = Montag
+  const tgMin = t=>{ const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const tgLinks = [[/sprech/i, 'sprechen', 'Sprechtraining'], [/\bles(en|e)\b|buch/i, 'lesen', 'Lesen'], [/training|workout|gym|cardio|dehn/i, 'koerper', 'Body'], [/journal|reflexion/i, 'reflexion', 'Reflexion'], [/affirmation/i, 'affirmationen', 'Affirmationen'], [/pomodoro|fokus-?block|deep ?work/i, '__pomo', 'Pomodoro']];
+  async function tgLoad(force){
+    if(tg.blocks && !force) return;
+    const [b, l] = await Promise.all([airtableList(TABLE_TAG, ROUTINEN_BASE_ID).catch(()=>[]), airtableList(TABLE_TAG_LOG, ROUTINEN_BASE_ID).catch(()=>[])]);
+    tg.blocks = b.map(r=>{ const f = r.fields || {}; let items = []; try{ items = JSON.parse(f['Items'] || '[]'); }catch(e){}
+      return { id:r.id, name:f['Name'] || '', von:f['Von'] || '', bis:f['Bis'] || '', tage:(f['Tage'] || '0,1,2,3,4,5,6').split(',').filter(x=>x !== '').map(Number), push:!!f['Erinnern'], items }; });
+    tg.log = {}; l.forEach(r=>{ const f = r.fields || {}; let done = []; try{ done = JSON.parse(f['Done'] || '[]'); }catch(e){} if(f['Datum']) tg.log[f['Datum']] = { id:r.id, done:new Set(done) }; });
+  }
+  const tgSorted = ()=>tg.blocks.slice().sort((a, b)=>(tgMin(a.von) ?? 9999) - (tgMin(b.von) ?? 9999));
+  const tgToday = ()=>tgSorted().filter(b=>b.tage.includes(tgWd(tg.day)));
+  const tgDone = ()=>(tg.log[tg.day] || { done:new Set() }).done;
+  function tgNowBlock(list){
+    if(tg.day !== todayStr()) return null;
+    const n = new Date(), now = n.getHours() * 60 + n.getMinutes();
+    let cur = null;
+    list.forEach((b, i)=>{ const s = tgMin(b.von); if(s == null) return; const e = tgMin(b.bis) ?? Math.min(s + Math.max(30, b.items.reduce((x, y)=>x + (+y.min || 0), 0)), tgMin((list[i + 1] || {}).von) ?? 1440); if(now >= s && now < e) cur = b; });
+    return cur || list.find(b=>(tgMin(b.von) ?? -1) > now && b.items.some(i=>!tgDone().has(i.id))) || null;
+  }
+  let tgSaveT = null;
+  function tgSaveLog(){
+    clearTimeout(tgSaveT);
+    const day = tg.day;
+    tgSaveT = setTimeout(async ()=>{
+      const L = tg.log[day]; if(!L) return;
+      const fields = { 'Datum':day, 'Done':JSON.stringify([...L.done]) };
+      try{
+        if(L.id) await airtableFetch(TABLE_TAG_LOG + '/' + L.id, { method:'PATCH', body: JSON.stringify({ fields }) }, ROUTINEN_BASE_ID);
+        else if(!L.creating){ L.creating = true; L.id = await airtableCreate(TABLE_TAG_LOG, fields, ROUTINEN_BASE_ID); L.creating = false; }
+        cacheDrop(TABLE_TAG_LOG, ROUTINEN_BASE_ID);
+      }catch(e){ kgUndoToast('Konnte nicht gespeichert werden.'); }
+    }, 500);
+  }
+  function tgToggle(itemId, on){
+    const L = tg.log[tg.day] = tg.log[tg.day] || { id:'', done:new Set() };
+    if(on === undefined) on = !L.done.has(itemId);
+    on ? L.done.add(itemId) : L.done.delete(itemId);
+    tgSaveLog();
+    if(on && tg.day === todayStr()){
+      const b = tg.blocks.find(x=>x.items.some(i=>i.id === itemId));
+      if(b && b.items.every(i=>L.done.has(i.id))) awardXP('tag:' + tg.day + ':' + b.id, 'Tagesablauf: ' + b.name, 10);
+    }
+  }
+  function tgStreak(){
+    let n = 0, d = todayStr();
+    const full = day=>{ const bl = tgSorted().filter(b=>b.tage.includes(tgWd(day)) && b.items.length); const L = tg.log[day]; return bl.length && L && bl.every(b=>b.items.every(i=>L.done.has(i.id))); };
+    if(!full(d)) d = shiftDay(d, -1);
+    while(full(d) && n < 999){ n++; d = shiftDay(d, -1); }
+    return n;
+  }
+  function tgOpen(){ tg.day = todayStr(); tgRender(); tgLoad().then(tgRender); }
+  function tgRender(){
+    const el = document.getElementById('tgRoot'); if(!el) return;
+    if(!tg.blocks){ el.innerHTML = '<div class="loading">Lade ...</div>'; return; }
+    const list = tgToday(), done = tgDone(), cur = tgNowBlock(list);
+    const all = list.reduce((a, b)=>a + b.items.length, 0), ok = list.reduce((a, b)=>a + b.items.filter(i=>done.has(i.id)).length, 0);
+    const isToday = tg.day === todayStr(), streak = tgStreak();
+    const dLabel = isToday ? 'Heute' : tg.day === shiftDay(todayStr(), -1) ? 'Gestern' : tg.day === shiftDay(todayStr(), 1) ? 'Morgen' : new Date(tg.day + 'T12:00:00').toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' });
+    el.innerHTML = `
+      <div class="tg-top">
+        <div class="tg-daynav"><button type="button" id="tgPrev" aria-label="Tag zurück">‹</button><b>${dLabel}</b><button type="button" id="tgNext" aria-label="Tag vor">›</button></div>
+        ${streak ? `<span class="sp-streak">🔥 ${streak}</span>` : ''}
+      </div>
+      ${all ? `<div class="tg-prog"><div class="tg-prog-bar"><i style="transform:scaleX(${ok / all})"></i></div><span>${ok} von ${all} erledigt</span></div>` : ''}
+      ${list.length ? `<div class="tg-line">${list.map(b=>{
+        const n = b.items.filter(i=>done.has(i.id)).length, full = b.items.length && n === b.items.length;
+        const mins = b.items.reduce((a, i)=>a + (+i.min || 0), 0);
+        return `<section class="tg-block${b === cur ? ' now' : ''}${full ? ' full' : ''}" data-b="${b.id}">
+          <div class="tg-dot"></div>
+          <header>
+            <div class="tg-time">${escapeHtml(b.von || '')}${b.bis ? ' – ' + escapeHtml(b.bis) : ''}${b === cur ? `<em>${tgMin(b.von) > new Date().getHours() * 60 + new Date().getMinutes() ? 'Als Nächstes' : 'Jetzt'}</em>` : ''}</div>
+            <div class="tg-name"><b>${escapeHtml(b.name)}</b><span>${b.items.length ? n + '/' + b.items.length : ''}${mins ? ' · ' + mins + ' Min.' : ''}</span><button type="button" class="tg-edit" data-edit="${b.id}" aria-label="Block bearbeiten">✎</button></div>
+          </header>
+          <div class="tg-items">${b.items.map(i=>{ const lk = tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
+            return `<div class="tg-item${on ? ' on' : ''}" data-i="${i.id}">
+              <button type="button" class="tg-check" role="checkbox" aria-checked="${on}" aria-label="${escapeHtml(i.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+              <span class="tg-text">${escapeHtml(i.text)}</span>
+              ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
+              ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
+            </div>`; }).join('') || '<div class="hint" style="margin:0;">Noch keine Punkte. Tippe auf ✎.</div>'}</div>
+        </section>`; }).join('')}</div>`
+        : `<div class="card"><div class="empty">${tg.blocks.length ? 'Für diesen Tag ist nichts geplant.' : 'Plane hier deinen Tag in Blöcken: Morgenroutine, nach der Baustelle, Abend. Jeder Block bekommt seine Punkte zum Abhaken.'}</div>
+          ${tg.blocks.length ? '' : '<button type="button" class="primary" id="tgSeed" style="width:100%;margin-top:12px;">Mit Beispiel-Tag starten</button>'}</div>`}
+      <button type="button" class="add-item-btn" id="tgAdd" style="margin-top:14px;">+ Block hinzufügen</button>`;
+    el.querySelector('#tgPrev').onclick = ()=>{ tg.day = shiftDay(tg.day, -1); tgRender(); };
+    el.querySelector('#tgNext').onclick = ()=>{ tg.day = shiftDay(tg.day, 1); tgRender(); };
+    el.querySelector('#tgAdd').onclick = ()=>tgEdit(null);
+    const sd = el.querySelector('#tgSeed'); if(sd) sd.onclick = ()=>tgSeed(sd);
+    el.querySelectorAll('[data-edit]').forEach(b=>b.onclick = ()=>tgEdit(tg.blocks.find(x=>x.id === b.dataset.edit)));
+    el.querySelectorAll('.tg-item').forEach(row=>{
+      const id = row.dataset.i;
+      const flip = ()=>{ tgToggle(id); tgPatch(row); };
+      row.querySelector('.tg-check').onclick = flip;
+      row.querySelector('.tg-text').onclick = flip;
+    });
+    el.querySelectorAll('.tg-go').forEach(b=>b.onclick = ()=>{ b.dataset.go === '__pomo' ? (window.kgPomoOpen && window.kgPomoOpen()) : switchTab(b.dataset.go); });
+    el.querySelectorAll('.tg-tmr').forEach(b=>b.onclick = ()=>tgTimer(b.dataset.t));
+    renderHomeTag();
+  }
+  // Nach dem Abhaken nur die betroffenen Stellen aktualisieren (kein Neuaufbau, damit nichts springt)
+  function tgPatch(row){
+    const done = tgDone(), id = row.dataset.i, on = done.has(id);
+    row.classList.toggle('on', on); row.querySelector('.tg-check').setAttribute('aria-checked', on);
+    const sec = row.closest('.tg-block'), b = tg.blocks.find(x=>x.id === sec.dataset.b);
+    const n = b.items.filter(i=>done.has(i.id)).length, mins = b.items.reduce((a, i)=>a + (+i.min || 0), 0);
+    sec.classList.toggle('full', n === b.items.length);
+    sec.querySelector('.tg-name span').textContent = n + '/' + b.items.length + (mins ? ' · ' + mins + ' Min.' : '');
+    const list = tgToday(), all = list.reduce((a, x)=>a + x.items.length, 0), ok = list.reduce((a, x)=>a + x.items.filter(i=>done.has(i.id)).length, 0);
+    const bar = document.querySelector('#tgRoot .tg-prog-bar i'); if(bar) bar.style.transform = 'scaleX(' + (all ? ok / all : 0) + ')';
+    const lb = document.querySelector('#tgRoot .tg-prog span'); if(lb) lb.textContent = ok + ' von ' + all + ' erledigt';
+    if(on){ try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} }
+    renderHomeTag();
+  }
+  const tgFmt = s=>Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  function tgTimer(itemId){
+    const T = tg.timer;
+    if(T){ clearInterval(T.iv); tg.timer = null; if(T.id === itemId){ tgRender(); return; } }
+    let item = null; tg.blocks.forEach(b=>b.items.forEach(i=>{ if(i.id === itemId) item = i; }));
+    if(!item) return;
+    const end = Date.now() + item.min * 60000;
+    tg.timer = { id:itemId, left:item.min * 60, iv:setInterval(()=>{
+      const t = tg.timer; if(!t) return;
+      t.left = Math.max(0, Math.round((end - Date.now()) / 1000));
+      const btn = document.querySelector(`#tgRoot .tg-tmr[data-t="${itemId}"]`); if(btn) btn.textContent = tgFmt(t.left);
+      if(t.left <= 0){
+        clearInterval(t.iv); tg.timer = null;
+        try{ navigator.vibrate && navigator.vibrate([200, 100, 200]); }catch(e){}
+        if(window.kgLocalNotify && document.hidden) window.kgLocalNotify('Zeit um', item.text);
+        tgToggle(itemId, true); tgRender(); kgUndoToast('✓ ' + item.text);
+      }
+    }, 1000) };
+    if(window.kgPushEnsure) window.kgPushEnsure();
+    tgRender();
+  }
+  async function tgSeed(btn){
+    btn.disabled = true; btn.textContent = 'Lege an ...';
+    const mk = (name, von, bis, tage, items)=>({ 'Name':name, 'Von':von, 'Bis':bis, 'Tage':tage, 'Items':JSON.stringify(items.map(([text, min])=>({ id:tgId(), text, min }))) });
+    const seed = [mk('Morgenroutine', '05:00', '07:00', '0,1,2,3,4,5,6', [['Lesen', 25], ['NLP üben', 25], ['Sprechtraining', 15]]),
+      mk('Nach der Baustelle', '17:00', '', '0,1,2,3,4', [['NSDR', 20], ['Sprechtraining', 15]]),
+      mk('Abend', '20:30', '', '0,1,2,3,4,5,6', [['Lesen', 25]])];
+    try{ for(const f of seed) await airtableCreate(TABLE_TAG, f, ROUTINEN_BASE_ID); cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID); await tgLoad(true); }catch(e){ kgUndoToast('Anlegen fehlgeschlagen.'); }
+    tgRender();
+  }
+  function tgEdit(b){
+    const d = b ? { name:b.name, von:b.von, bis:b.bis, tage:b.tage.slice(), push:b.push, items:b.items.map(i=>({ ...i })) } : { name:'', von:'', bis:'', tage:[0, 1, 2, 3, 4, 5, 6], push:true, items:[] };
+    const draw = ()=>{
+      openErnModal(`<div class="modal-title">${b ? 'Block bearbeiten' : 'Neuer Block'}</div>
+        <input type="text" id="tgEName" placeholder="Name, z. B. Morgenroutine" value="${escapeHtml(d.name)}" maxlength="60">
+        <div class="ev-grid" style="margin-top:10px;"><label>Von<input type="time" id="tgEVon" value="${escapeHtml(d.von)}"></label><label>Bis (optional)<input type="time" id="tgEBis" value="${escapeHtml(d.bis)}"></label></div>
+        <div class="tg-days">${TG_DAYS.map((n, i)=>`<button type="button" data-d="${i}" class="${d.tage.includes(i) ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <label class="set-toggle" style="padding:10px 0 4px;"><span><b>Erinnern zum Start</b><small>Push aufs Handy, wenn der Block beginnt</small></span><input type="checkbox" role="switch" id="tgEPush" ${d.push ? 'checked' : ''}><i></i></label>
+        <div class="step-label" style="margin-top:12px;">Punkte</div>
+        <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button></div>`).join('')}</div>
+        <div class="tg-eitem tg-enew"><input type="text" id="tgNT" placeholder="Neuer Punkt, z. B. Lesen" maxlength="80" enterkeyhint="done"><input type="number" id="tgNM" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" id="tgNAdd" aria-label="Punkt hinzufügen">+</button></div>
+        <div class="nav-row" style="margin-top:16px;">${b ? '<button type="button" class="entry-delete" id="tgEDel" style="margin:0;">Block löschen</button>' : '<span></span>'}<button type="button" class="primary" id="tgESave">Speichern</button></div>
+        <div class="save-status" id="tgESt"></div>`);
+      const c = ernModalCard(), st = c.querySelector('#tgESt');
+      const sync = ()=>{ d.name = c.querySelector('#tgEName').value.trim(); d.von = c.querySelector('#tgEVon').value; d.bis = c.querySelector('#tgEBis').value; d.push = c.querySelector('#tgEPush').checked;
+        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; }); };
+      const addNew = ()=>{ const t = c.querySelector('#tgNT').value.trim(); if(!t) return false; sync(); d.items.push({ id:tgId(), text:t, min:+c.querySelector('#tgNM').value || 0 }); return true; };
+      c.querySelectorAll('.tg-days button').forEach(x=>x.onclick = ()=>{ const i = +x.dataset.d; d.tage = d.tage.includes(i) ? d.tage.filter(y=>y !== i) : d.tage.concat(i).sort(); x.classList.toggle('on'); });
+      c.querySelector('#tgNAdd').onclick = ()=>{ if(addNew()){ draw(); const n = ernModalCard().querySelector('#tgNT'); n && n.focus(); } else c.querySelector('#tgNT').focus(); };
+      c.querySelector('#tgNT').onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); c.querySelector('#tgNAdd').click(); } };
+      c.querySelectorAll('[data-rm]').forEach(x=>x.onclick = ()=>{ sync(); d.items.splice(+x.closest('.tg-eitem').dataset.k, 1); draw(); });
+      c.querySelectorAll('[data-up]').forEach(x=>x.onclick = ()=>{ sync(); const k = +x.closest('.tg-eitem').dataset.k; [d.items[k - 1], d.items[k]] = [d.items[k], d.items[k - 1]]; draw(); });
+      c.querySelector('#tgESave').onclick = async ()=>{
+        addNew(); sync(); d.items = d.items.filter(i=>i.text);
+        if(!d.name){ st.textContent = 'Bitte einen Namen eingeben.'; return; }
+        if(!d.tage.length){ st.textContent = 'Wähl mindestens einen Tag.'; return; }
+        st.textContent = 'Speichere ...';
+        const fields = { 'Name':d.name, 'Von':d.von, 'Bis':d.bis, 'Tage':d.tage.join(','), 'Erinnern':d.push ? '1' : '', 'Items':JSON.stringify(d.items) };
+        try{
+          if(b){ await airtableFetch(TABLE_TAG + '/' + b.id, { method:'PATCH', body: JSON.stringify({ fields }) }, ROUTINEN_BASE_ID); Object.assign(b, d); }
+          else { const id = await airtableCreate(TABLE_TAG, fields, ROUTINEN_BASE_ID); tg.blocks.push({ id, ...d }); if(d.push && window.kgPushEnsure) window.kgPushEnsure(); }
+          cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID); closeErnModal(); tgRender();
+        }catch(e){ st.textContent = 'Speichern fehlgeschlagen.'; }
+      };
+      const del = c.querySelector('#tgEDel');
+      if(del) del.onclick = ()=>{ closeErnModal(); const i = tg.blocks.indexOf(b);
+        kgDeferDelete('„' + b.name + '“ gelöscht', ()=>{ tg.blocks.splice(i, 1); tgRender(); }, ()=>{ tg.blocks.splice(i, 0, b); tgRender(); }, ()=>airtableDelete(TABLE_TAG, b.id, ROUTINEN_BASE_ID).then(()=>cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID))); };
+    };
+    draw();
+  }
+  // Startseite: aktueller oder nächster Block
+  function renderHomeTag(){
+    const sub = document.querySelector('#homeToRoutinen .home-link-sub'); if(!sub || !tg.blocks) return;
+    const keep = tg.day; tg.day = todayStr();
+    const list = tgToday(), cur = tgNowBlock(list), done = tgDone();
+    sub.textContent = cur ? (tgMin(cur.von) > new Date().getHours() * 60 + new Date().getMinutes() ? 'Als Nächstes ' + cur.von + ': ' : 'Jetzt: ') + cur.name + ' · ' + cur.items.filter(i=>done.has(i.id)).length + '/' + cur.items.length : list.length ? 'Für heute alles erledigt' : 'Deinen Tag planen';
+    tg.day = keep;
+  }
+  authReady.then(()=>tgLoad().then(renderHomeTag).catch(()=>{}));
+
   // Tabs beim Öffnen laden + Startseite
   const _switchTabOrig = switchTab;
   switchTab = function(key){
@@ -12899,6 +13160,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     if(key === 'crm') crmLoad();
     if(key === 'reisen') reiseOpen();
     if(key === 'sprechen') spOpen();
+    if(key === 'routinen') tgOpen();
     curTab = key; try{ sessionStorage.setItem('kg_tab', key); }catch(e){}
     showSwipeHints(key);
   };
@@ -14457,6 +14719,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
       if(open === 'morning'){ switchTab('reflexion'); document.getElementById('startMorgenreflexionBtn').click(); }
       else if(open === 'evening'){ switchTab('reflexion'); document.getElementById('reflTagBtn').click(); }
       else if(open === 'pomo'){ authReady.then(()=>window.kgPomoOpen && window.kgPomoOpen()); }
+      else if(open === 'tag'){ authReady.then(()=>switchTab('routinen')); }
       else if(open === 'crm'){ authReady.then(()=>{ const id = params.get('deal'); switchTab('crm'); crmLoad(true).then(()=>{ if(id) crmOpenCard(id); }); }); }
       else if(open === 'upwork'){ ujOpenFromPush(+params.get('job') || null, params.get('draft') === '1'); if(params.get('check') === '1') try{ localStorage.removeItem('kongrow_uj_check_hide'); }catch(e){} }
       else if(open === 'nachrichten' || open === 'slack' || open === 'mail'){

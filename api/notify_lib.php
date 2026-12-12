@@ -10,6 +10,7 @@ function n_sources(int $uid): array {
   $p = n_prefs($uid); $out = [];
   $out[] = ['key' => 'morning', 'group' => 'Erinnerungen', 'name' => 'Morgenreflexion', 'sub' => 'täglich 5:30', 'on' => n_on($p, 'morning')];
   $out[] = ['key' => 'evening', 'group' => 'Erinnerungen', 'name' => 'Abendreflexion', 'sub' => 'täglich 20:30', 'on' => n_on($p, 'evening')];
+  $out[] = ['key' => 'tagesablauf', 'group' => 'Erinnerungen', 'name' => 'Mein Tag', 'sub' => 'zum Start eines Blocks', 'on' => n_on($p, 'tagesablauf')];
   $out[] = ['key' => 'upwork', 'group' => 'Upwork', 'name' => 'Upwork-Jobs', 'sub' => 'neue Job-Alerts aus Gmail', 'on' => n_on($p, 'upwork')];
   $tok = kg_get($uid, 'google_tok');
   if (!empty($tok['refresh'])) $out[] = ['key' => 'gmail', 'group' => 'E-Mail', 'src' => 'gmail', 'account' => $tok['email'] ?? 'Google', 'name' => $tok['email'] ?? 'Gmail', 'on' => n_on($p, 'gmail')];
