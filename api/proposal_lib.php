@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-// Proposal-Seiten für CRM-Kunden: Einstellungen per Chat ändern (Claude), Vorschau, Veröffentlichen auf www.bdriven-digital.com/proposal/<ordner>/.
+// Proposal-Seiten für CRM-Kunden: Einstellungen je Karte, Vorschau, Veröffentlichen auf www.bdriven-digital.com/proposal/<ordner>/.
+// Angepasst werden die Einstellungen in Claude (Kongrow-Connector: proposal_find_lead, proposal_get, proposal_save), nicht über einen API-Schlüssel.
 // Die Seiten selbst bestehen nur aus ihren Einstellungen; Aufbau, Design und Standardtexte kommen aus der Vorlage auf der Homepage.
 // Die Website darf auf dem Server nicht außerhalb von httpdocs schreiben. Deshalb legt „Veröffentlichen“ die fertige Seite in eine
 // Warteschlange, und der Cronjob (push/send.php slack, alle 5 Minuten) kopiert sie in den Ordner der Homepage.
@@ -9,7 +10,6 @@ require_once __DIR__ . '/crm_lib.php';
 
 const PROP_TBL = 'tblKgProposals0001';
 const PROP_SITE = 'https://www.bdriven-digital.com';
-const PROP_MODEL = 'claude-sonnet-4-6';
 const PROP_RESERVED = ['assets', 'index', 'template', 'vorlage', 'proposal'];
 
 /* ---------- Datensätze ---------- */
@@ -28,7 +28,6 @@ function prop_row(int $uid, string $dealId): ?array {
 }
 function prop_save(array $row): void { crm_write($row['id'], $row['f']); }
 function prop_config(array $row): array { $c = json_decode((string)($row['f']['Config'] ?? '{}'), true); return is_array($c) ? $c : []; }
-function prop_chat(array $row): array { $c = json_decode((string)($row['f']['Chat'] ?? '[]'), true); return is_array($c) ? $c : []; }
 
 // Startwerte aus der CRM-Karte: Kundenname (Firma, sonst Name) und der Wert als Preis
 function prop_initial(array $deal): array {
@@ -48,7 +47,7 @@ function prop_public(array $row, int $uid): array {
   $f = $row['f']; $cfg = prop_config($row);
   return ['id' => $row['id'], 'deal' => $f['Deal'] ?? '', 'slug' => $f['Slug'] ?? '', 'state' => $f['State'] ?? 'draft', 'url' => $f['Url'] ?? '', 'error' => $f['Error'] ?? '',
     'published' => $f['Published'] ?? '', 'dirty' => ($f['State'] ?? '') === 'live' && ($f['PubHash'] ?? '') !== prop_hash($cfg), 'canUndo' => isset($f['Prev']),
-    'config' => (object)$cfg, 'chat' => prop_chat($row), 'hasKey' => (bool)kg_get($uid, 'anthropic_key')];
+    'config' => (object)$cfg, 'hash' => prop_hash($cfg), 'changed' => $f['Geaendert'] ?? ''];
 }
 function prop_hash(array $cfg): string { return substr(hash('sha256', json_encode($cfg, JSON_UNESCAPED_UNICODE)), 0, 16); }
 
@@ -173,63 +172,18 @@ window.PROPOSAL = {$json};
 HTML;
 }
 
-/* ---------- Änderungen per Chat (Claude) ---------- */
-function prop_ai(int $uid, array $row, string $message, array $deal): array {
-  $ak = kg_get($uid, 'anthropic_key');
-  if (empty($ak['v'])) return ['error' => 'Für den Chat fehlt der Anthropic-Schlüssel. Du trägst ihn unter Einstellungen → Sprachsteuerung ein.'];
-  $tpl = prop_template(); if (empty($tpl['defaults'])) return ['error' => 'Die Vorlage auf der Homepage ist gerade nicht erreichbar. Bitte gleich nochmal versuchen.'];
-  $cfg = prop_config($row);
-  $system = <<<TXT
-Du bearbeitest die Einstellungen einer Angebotsseite (Proposal) von Dominic Brecht, BDRIVEN Digital, für einen Upwork-Interessenten.
-Die Seite entsteht aus STANDARDWERTEN plus EINSTELLUNGEN. Die Einstellungen enthalten nur, was von den Standardwerten abweicht.
-
-So arbeitest du:
-- Dominic schreibt auf Deutsch, was er ändern will. Du setzt genau das um und änderst sonst nichts.
-- Gib mit dem Werkzeug update_proposal immer die KOMPLETTEN neuen Einstellungen zurück (alles, was abweichen soll), nicht nur die Änderung.
-- Die Seite ist englisch: Alle Texte auf der Seite schreibst du in natürlichem Englisch. Deine Antwort an Dominic (reply) ist deutsch, ein bis drei kurze Sätze: was du geändert hast.
-- Erfinde nichts: keine Preise, Reviews, Kundennamen, Zahlen, Projekte oder Links, die Dominic nicht genannt hat. Fehlt dir etwas, ändere nichts und frag in reply danach.
-- Soll etwas wieder wie in der Vorlage sein, lass das Feld weg.
-- hero, intro, price und about überschreiben einzelne Felder. Listen (reviews, included, build, work, faq, running, stats) ersetzen immer die ganze Liste: Wer einen Eintrag ändert, schreibt die ganze Liste hin (übernimm die übrigen Einträge aus den Standardwerten oder den bisherigen Einstellungen).
-
-Felder:
-- client: Kundenname im Hero.
-- walkthrough: persönliches Video im Hero. Nur ein https-Link. Bei Loom immer die Einbettungsform https://www.loom.com/embed/ID (einen Teilen-Link https://www.loom.com/share/ID wandelst du um). Ein Link auf .mp4 oder .webm wird als Videoplayer gezeigt.
-- hero: { h1, h1em (türkiser zweiter Teil), lead }
-- intro: { h2, h2em, text, chips (genau drei kurze Begriffe) }
-- quote: das große Kundenzitat unter dem Intro.
-- build: Projektschritte [{ q (Titel), duration (z. B. "Estimated: 2–3 workdays"), a (Beschreibung) }]
-- work: Projekte [{ t (Titel), kind, url, img, alt, video (optional) }]. Bild- und Videopfade nur aus den Standardwerten oder von Dominic genannte https-Links.
-- faq: [{ q, a }]
-- price: { title, pill, sub, currency, amount (Zahl ohne Währung), note }
-- included: Liste der enthaltenen Leistungen.
-- running: laufende Kosten [{ q, meta, a }], der letzte Eintrag ist die Summe.
-- stats: genau drei Einträge [{ n (Zahl), suffix, d }]
-- about: { p (Liste von Absätzen), noteK, note }
-- reviews: Liste von Review-Texten.
-TXT;
-  $msgs = [];
-  foreach (array_slice(prop_chat($row), -10) as $m) {
-    $role = ($m['r'] ?? '') === 'u' ? 'user' : 'assistant'; $text = trim((string)($m['t'] ?? '')); if ($text === '') continue;
-    if ($msgs && $msgs[count($msgs) - 1]['role'] === $role) $msgs[count($msgs) - 1]['content'] .= "\n\n" . $text; else $msgs[] = ['role' => $role, 'content' => $text];
+/* ---------- Einstellungen speichern (aus Claude über den Connector) ---------- */
+// Speichert neue Einstellungen; die vorherigen bleiben für „Rückgängig“ erhalten. Rückgabe: die geprüften Einstellungen.
+function prop_set_config(array &$row, $config): array {
+  $new = prop_clean_config($config); $old = prop_config($row);
+  if (prop_hash($new) !== prop_hash($old)) {
+    $row['f']['Prev'] = json_encode((object)$old, JSON_UNESCAPED_UNICODE);
+    $row['f']['Config'] = json_encode((object)$new, JSON_UNESCAPED_UNICODE);
+    $row['f']['Geaendert'] = gmdate('c');
+    unset($row['f']['Chat']);
+    prop_save($row);
   }
-  while ($msgs && $msgs[0]['role'] !== 'user') array_shift($msgs);
-  $ctx = 'KUNDE AUS DEM CRM: ' . json_encode(['Name' => $deal['f']['Name'] ?? '', 'Firma' => $deal['f']['Firma'] ?? '', 'Wert' => $deal['f']['Wert'] ?? '', 'Notiz' => mb_substr((string)($deal['f']['Notiz'] ?? ''), 0, 1200)], JSON_UNESCAPED_UNICODE)
-    . "\n\nSTANDARDWERTE:\n" . json_encode($tpl['defaults'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-    . "\n\nAKTUELLE EINSTELLUNGEN:\n" . json_encode((object)$cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-    . "\n\nÄNDERUNGSWUNSCH:\n" . $message;
-  if ($msgs && $msgs[count($msgs) - 1]['role'] === 'user') $msgs[count($msgs) - 1]['content'] .= "\n\n" . $ctx; else $msgs[] = ['role' => 'user', 'content' => $ctx];
-  $tool = ['name' => 'update_proposal', 'description' => 'Speichert die neuen Einstellungen der Angebotsseite und die kurze Antwort an Dominic.',
-    'input_schema' => ['type' => 'object', 'properties' => ['reply' => ['type' => 'string', 'description' => 'Kurze Antwort auf Deutsch'], 'config' => ['type' => 'object', 'description' => 'Die kompletten neuen Einstellungen']], 'required' => ['reply', 'config']]];
-  $r = kg_http('POST', getenv('KG_ANTHROPIC_URL') ?: 'https://api.anthropic.com/v1/messages', ['Content-Type: application/json', 'x-api-key: ' . $ak['v'], 'anthropic-version: 2023-06-01'],
-    json_encode(['model' => PROP_MODEL, 'max_tokens' => 8000, 'system' => $system, 'messages' => $msgs, 'tools' => [$tool], 'tool_choice' => ['type' => 'tool', 'name' => 'update_proposal']], JSON_UNESCAPED_UNICODE), 150);
-  if ($r['code'] !== 200) return ['error' => 'Claude ist gerade nicht erreichbar (' . ($r['json']['error']['message'] ?? ('Fehler ' . $r['code'] . ($r['error'] ? ': ' . $r['error'] : ''))) . ').'];
-  foreach ($r['json']['content'] ?? [] as $b) {
-    if (($b['type'] ?? '') === 'tool_use' && is_array($b['input'] ?? null)) {
-      if (($r['json']['stop_reason'] ?? '') === 'max_tokens') return ['error' => 'Die Änderung war zu groß für einen Schritt. Bitte in kleineren Teilen ändern.'];
-      return ['reply' => prop_str($b['input']['reply'] ?? '', 1200) ?: 'Geändert.', 'config' => prop_clean_config($b['input']['config'] ?? [])];
-    }
-  }
-  return ['error' => 'Claude hat keine Änderung zurückgegeben. Bitte nochmal versuchen.'];
+  return $new;
 }
 
 /* ---------- Veröffentlichen (Warteschlange + Cronjob) ---------- */

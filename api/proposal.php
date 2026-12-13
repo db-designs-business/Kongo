@@ -1,9 +1,9 @@
 <?php
 // Proposal-Seiten zu CRM-Karten.
 //   GET  ?action=list                      -> { items:[{deal,slug,state,url,dirty}] }   (für die Anzeige im CRM)
-//   GET  ?action=get&deal=REC              -> Einstellungen, Chat, Status (legt den Entwurf beim ersten Aufruf an)
+//   GET  ?action=get&deal=REC              -> Einstellungen und Status (legt den Entwurf beim ersten Aufruf an)
+// Geändert werden die Einstellungen in Claude über den Kongrow-Connector (api/mcp.php).
 //   GET  ?action=preview&deal=REC          -> die Seite als HTML (für die Vorschau im Editor)
-//   POST ?action=chat    {deal, message}   -> Claude ändert die Einstellungen
 //   POST ?action=undo    {deal}            -> letzte Änderung zurücknehmen
 //   POST ?action=reset   {deal}            -> zurück auf die Startwerte aus der Karte
 //   POST ?action=publish {deal, slug}      -> Seite in die Warteschlange (Cronjob stellt sie online)
@@ -36,39 +36,16 @@ switch ($action) {
     echo prop_page_html(prop_config($row), $row['id'], true);
     exit;
 
-  case 'chat':
-    $msg = prop_str($in['message'] ?? '', 4000);
-    if ($msg === '') $fail('Bitte schreib, was geändert werden soll.');
-    @set_time_limit(180);
-    $res = prop_ai($uid, $row, $msg, $deal);
-    if (isset($res['error'])) $fail($res['error'], 502);
-    $old = prop_config($row);
-    $chat = prop_chat($row);
-    $chat[] = ['r' => 'u', 't' => $msg, 'd' => gmdate('c')];
-    $chat[] = ['r' => 'a', 't' => $res['reply'], 'd' => gmdate('c')];
-    $row['f']['Chat'] = json_encode(array_slice($chat, -60), JSON_UNESCAPED_UNICODE);
-    if (prop_hash($res['config']) !== prop_hash($old)) {
-      $row['f']['Prev'] = json_encode((object)$old, JSON_UNESCAPED_UNICODE);
-      $row['f']['Config'] = json_encode((object)$res['config'], JSON_UNESCAPED_UNICODE);
-    }
-    $row['f']['Geaendert'] = gmdate('c');
-    prop_save($row);
-    kg_json(prop_public($row, $uid) + ['reply' => $res['reply'], 'changed' => prop_hash($res['config']) !== prop_hash($old)]);
-
   case 'undo':
     if (!isset($row['f']['Prev'])) $fail('Es gibt nichts zum Zurücknehmen.');
     $cur = $row['f']['Config'] ?? '{}';
-    $row['f']['Config'] = $row['f']['Prev']; $row['f']['Prev'] = $cur;
-    $chat = prop_chat($row); $chat[] = ['r' => 'a', 't' => 'Letzte Änderung zurückgenommen.', 'd' => gmdate('c')];
-    $row['f']['Chat'] = json_encode(array_slice($chat, -60), JSON_UNESCAPED_UNICODE);
+    $row['f']['Config'] = $row['f']['Prev']; $row['f']['Prev'] = $cur; $row['f']['Geaendert'] = gmdate('c');
     prop_save($row);
     kg_json(prop_public($row, $uid));
 
   case 'reset':
     $row['f']['Prev'] = $row['f']['Config'] ?? '{}';
-    $row['f']['Config'] = json_encode((object)prop_initial($deal), JSON_UNESCAPED_UNICODE);
-    $chat = prop_chat($row); $chat[] = ['r' => 'a', 't' => 'Zurück auf die Startwerte aus der Karte gesetzt.', 'd' => gmdate('c')];
-    $row['f']['Chat'] = json_encode(array_slice($chat, -60), JSON_UNESCAPED_UNICODE);
+    $row['f']['Config'] = json_encode((object)prop_initial($deal), JSON_UNESCAPED_UNICODE); $row['f']['Geaendert'] = gmdate('c');
     prop_save($row);
     kg_json(prop_public($row, $uid));
 

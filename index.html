@@ -1656,7 +1656,7 @@
   .crm-funnel div span{ display:block; font-size:22px; font-weight:800; color:var(--ink); } .crm-funnel div small{ font-size:11px; color:var(--ink-soft); }
   .crm-funnel i{ font-style:normal; font-size:11.5px; font-weight:700; color:var(--forest); }
   .crm-status{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft); margin-top:2px; }
-  /* Proposal-Seite: Knopf auf der Karte + Editor (Chat links, Vorschau rechts) */
+  /* Proposal-Seite: Knopf auf der Karte + Ansicht (Stand links, Vorschau rechts) */
   .prop-open{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; margin-top:14px; padding:13px 14px; border-radius:14px; background:rgba(34,227,211,.08); border:1px solid rgba(34,227,211,.4); color:var(--ink); font-size:15px; font-weight:700; text-align:left; }
   .prop-open small{ font-size:12px; font-weight:500; color:var(--ink-soft); }
   .prop-ov{ position:fixed; inset:0; z-index:900; display:none; flex-direction:column; background:var(--paper); padding-top:env(safe-area-inset-top); }
@@ -1676,20 +1676,21 @@
   .prop-body{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(320px, 400px) 1fr; }
   .prop-chat{ display:flex; flex-direction:column; min-height:0; min-width:0; border-right:1px solid var(--line-soft); }
   .prop-log{ flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:14px; }
-  .prop-b{ max-width:92%; padding:10px 13px; border-radius:16px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
-  .prop-b.u{ align-self:flex-end; border-bottom-right-radius:5px; background:var(--forest); color:#04110F; font-weight:500; }
-  .prop-b.a{ align-self:flex-start; border-bottom-left-radius:5px; background:var(--paper-raised); border:1px solid var(--line-soft); color:var(--ink); }
-  .prop-wait{ display:flex; gap:5px; padding:14px; } .prop-wait i{ width:7px; height:7px; border-radius:50%; background:var(--forest); animation:propDot 1s ease-in-out infinite; } .prop-wait i:nth-child(2){ animation-delay:.15s; } .prop-wait i:nth-child(3){ animation-delay:.3s; }
-  @keyframes propDot{ 50%{ transform:translateY(-5px); opacity:.5; } }
-  .prop-box{ padding:0 14px; } .prop-box:empty{ display:none; }
+  .prop-card{ padding:14px; border-radius:14px; background:var(--paper-raised); border:1px solid var(--line-soft); }
+  .prop-txt{ font-size:13.5px; line-height:1.5; color:var(--ink-soft); }
+  .prop-ask{ display:flex; align-items:center; gap:8px; margin-top:10px; padding:9px 10px 9px 12px; border-radius:12px; border:1px dashed rgba(34,227,211,.45); font-size:13.5px; }
+  .prop-ask span{ flex:1; min-width:0; color:var(--ink); overflow-wrap:anywhere; user-select:all; }
+  .prop-ask button{ flex-shrink:0; padding:7px 11px; border-radius:10px; background:none; border:1px solid var(--line-soft); color:var(--forest); font-size:12.5px; font-weight:600; }
+  .prop-kv{ display:flex; justify-content:space-between; gap:14px; padding:7px 0; border-bottom:1px solid var(--line-soft); font-size:13.5px; }
+  .prop-kv span{ color:var(--ink-soft); flex-shrink:0; } .prop-kv b{ font-weight:600; text-align:right; overflow-wrap:anywhere; }
+  .prop-mini{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; } .prop-mini button{ padding:0; background:none; border:0; color:var(--forest); font-size:12.5px; font-weight:600; } .prop-mini button:disabled{ color:var(--ink-soft); opacity:.6; }
+  .prop-box{ padding:0 14px calc(14px + env(safe-area-inset-bottom)); } .prop-box:empty{ display:none; }
   .prop-note{ margin-bottom:10px; padding:10px 12px; border-radius:12px; border:1px solid var(--line-soft); font-size:13px; color:var(--ink-soft); } .prop-note.bad{ border-color:#E88; color:#E9A; }
   .prop-url{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; padding:10px 12px; border-radius:12px; border:1px solid rgba(34,227,211,.4); font-size:13px; }
   .prop-url span{ flex:1 1 100%; color:var(--ink); overflow-wrap:anywhere; user-select:all; }
   .prop-url button, .prop-url a{ padding:7px 11px; border-radius:10px; background:none; border:1px solid var(--line-soft); color:var(--forest); font-size:12.5px; font-weight:600; text-decoration:none; }
   .prop-pub{ margin-bottom:10px; padding:12px; border-radius:14px; border:1px solid rgba(34,227,211,.4); }
   .prop-slug{ display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:var(--ink-soft); } .prop-slug input{ width:100%; margin:0; padding:10px 12px; font-size:15px; }
-  .prop-form{ display:flex; align-items:flex-end; gap:8px; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line-soft); }
-  .prop-form textarea{ flex:1; min-width:0; margin:0; resize:none; max-height:140px; font-size:15px; } .prop-form button{ width:auto; margin:0; padding:12px 16px; flex-shrink:0; }
   .prop-prev{ display:flex; flex-direction:column; min-height:0; min-width:0; background:#000; }
   .prop-prevbar{ display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid var(--line-soft); }
   .prop-prevbar button{ padding:6px 12px; border-radius:10px; background:none; border:1px solid var(--line-soft); color:var(--ink-soft); font-size:12.5px; font-weight:600; } .prop-prevbar button.active{ border-color:var(--forest); color:var(--forest); } .prop-prevbar #propReload{ margin-left:auto; }
@@ -1697,8 +1698,8 @@
   .prop-stage.mob{ padding:12px 0; } .prop-stage.mob iframe{ width:390px; max-width:100%; border:1px solid var(--line-soft); border-radius:18px; }
   @media (max-width:860px){
     .prop-tabs{ display:flex; } .prop-body{ grid-template-columns:1fr; } .prop-chat{ border-right:0; }
-    .prop-body[data-show="chat"] .prop-prev, .prop-body[data-show="prev"] .prop-chat{ display:none; }
-    .prop-prevbar [data-vw]{ display:none; } .prop-acts button.ghost{ display:none; } .prop-state{ display:none; }
+    .prop-body[data-show="info"] .prop-prev, .prop-body[data-show="prev"] .prop-chat{ display:none; }
+    .prop-prevbar [data-vw]{ display:none; } .prop-state{ display:none; }
   }
   .crm-status span{ font-weight:700; color:var(--forest); padding:3px 10px; border-radius:999px; background:rgba(34,227,211,.12); }
   .crm-next{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
@@ -14263,7 +14264,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     try{
       const quelle = { src:'crm', id:d.id, label:d.name };
       const fields = { 'Titel':'Proposal-Seite erstellen: ' + d.name + (d.firma ? ' (' + d.firma + ')' : ''), 'Faellig':todayStr(), 'Prio':'A', 'Bereich':'Business', 'Quelle':JSON.stringify(quelle),
-        'Notiz':'Karte im CRM öffnen → „Proposal-Seite“. Per Chat anpassen, dann veröffentlichen und den Link schicken.', 'Erstellt am':new Date().toISOString() };
+        'Notiz':'In Claude: „Proposal-Seite für ' + d.name + ' anpassen“. Danach im CRM: Karte → „Proposal-Seite“ → Veröffentlichen und den Link schicken.', 'Erstellt am':new Date().toISOString() };
       const id = await airtableCreate(TABLE_AUFGABEN, fields, ROUTINEN_BASE_ID); d.propTask = id;
       aufgabenCache.push({ id, titel:fields['Titel'], prio:'A', bereich:'Business', faellig:fields['Faellig'], heute:'', erledigtAm:'', zielId:'', notiz:fields['Notiz'], quelle, eventId:'', termin:'', createdAt:fields['Erstellt am'] });
       await crmSave(d); renderAufgaben(); renderHomeAufgaben();
@@ -14394,28 +14395,36 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
         async ()=>{ await airtableDelete(TABLE_CRM, d.id, ROUTINEN_BASE_ID); const t = d.fuTask && aufgabenCache.find(x=>x.id === d.fuTask); if(t && !t.erledigtAm){ try{ await patchAufgabe(t, { 'Erledigt am':todayStr() }); t.erledigtAm = todayStr(); renderAufgaben(); renderHomeAufgaben(); }catch(e){} } });
     };
   }
-  /* ---------- Proposal-Seite: Chat links, Vorschau rechts ---------- */
+  /* ---------- Proposal-Seite: Stand und Veröffentlichen links, Vorschau rechts. Angepasst wird die Seite in Claude (Kongrow-Connector). ---------- */
   const propStateLabel = (p, short)=>p.state === 'live' ? (p.dirty ? (short ? 'online, Änderungen offen' : 'online · Änderungen noch nicht veröffentlicht') : 'online')
     : p.state === 'queued' ? (short ? 'geht online …' : 'wird veröffentlicht (bis zu 5 Minuten)') : p.state === 'queued_off' ? 'wird entfernt …' : p.state === 'error' ? 'Fehler beim Veröffentlichen' : p.state === 'offline' ? 'offline' : 'Entwurf';
   async function propLoadList(){
     try{ const j = await kgApi('proposal.php?action=list'); crm.props = {}; (j.items || []).forEach(x=>{ if(x.deal) crm.props[x.deal] = x; }); crmRender(); }catch(e){}
   }
   const prop = { d:null, p:null, busy:false, poll:null };
+  // Was auf dieser Seite von der Vorlage abweicht, in Worten
+  function propSummary(c){
+    c = c || {}; const out = [];
+    if(c.client) out.push(['Kunde', c.client]);
+    out.push(['Video', c.walkthrough ? 'eingebaut' : 'noch keins („Video coming soon“)']);
+    if(c.price) out.push(['Preis', (c.price.amount != null ? (c.price.currency || '$') + Number(c.price.amount).toLocaleString('en-US') : 'Texte geändert') + (c.price.title ? ' · ' + c.price.title : '')]);
+    const n = (k, one, many)=>{ if(Array.isArray(c[k])) out.push([many, c[k].length + ' eigene' + (c[k].length === 1 ? 'r Eintrag' : ' Einträge')]); };
+    n('reviews', '', 'Reviews'); n('work', '', 'Projekte'); n('included', '', 'Leistungen'); n('build', '', 'Projektschritte'); n('faq', '', 'FAQ'); n('running', '', 'Laufende Kosten'); n('stats', '', 'Zahlen');
+    const txt = ['hero', 'intro', 'about'].filter(k=>c[k]).map(k=>({ hero:'Hero', intro:'Intro', about:'Über mich' }[k])); if(c.quote) txt.push('Zitat');
+    if(txt.length) out.push(['Eigene Texte', txt.join(', ')]);
+    return out;
+  }
   function propEl(){
     let ov = document.getElementById('propOv'); if(ov) return ov;
     ov = document.createElement('div'); ov.id = 'propOv'; ov.className = 'prop-ov';
     ov.innerHTML = `<div class="prop-head">
         <div class="prop-ttl"><b>Proposal-Seite</b><span id="propName"></span></div>
         <span class="prop-state" id="propState"></span>
-        <div class="prop-acts"><button type="button" class="ghost" id="propUndo">Rückgängig</button><button type="button" class="primary" id="propPub">Veröffentlichen</button><button type="button" class="prop-x" id="propClose" aria-label="Schließen">×</button></div>
+        <div class="prop-acts"><button type="button" class="primary" id="propPub">Veröffentlichen</button><button type="button" class="prop-x" id="propClose" aria-label="Schließen">×</button></div>
       </div>
-      <div class="prop-tabs"><button type="button" data-pt="chat" class="active">Chat</button><button type="button" data-pt="prev">Vorschau</button></div>
-      <div class="prop-body" data-show="chat">
-        <div class="prop-chat">
-          <div class="prop-log" id="propLog" aria-live="polite"></div>
-          <div class="prop-box" id="propBox"></div>
-          <form class="prop-form" id="propForm"><textarea id="propMsg" rows="2" placeholder="Was soll anders sein? z. B. „Preis 3.200, Loom-Video https://…, das zweite Review raus“"></textarea><button type="submit" class="primary" id="propSend">Senden</button></form>
-        </div>
+      <div class="prop-tabs"><button type="button" data-pt="prev" class="active">Vorschau</button><button type="button" data-pt="info">Stand &amp; Link</button></div>
+      <div class="prop-body" data-show="prev">
+        <div class="prop-chat"><div class="prop-log" id="propLog"></div><div class="prop-box" id="propBox"></div></div>
         <div class="prop-prev">
           <div class="prop-prevbar"><button type="button" data-vw="desk" class="active">Desktop</button><button type="button" data-vw="mob">Handy</button><button type="button" id="propReload">Neu laden</button></div>
           <div class="prop-stage" id="propStage"><iframe id="propFrame" title="Vorschau der Proposal-Seite"></iframe></div>
@@ -14424,15 +14433,13 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     document.body.appendChild(ov);
     const q = x=>ov.querySelector(x);
     q('#propClose').onclick = propClose;
-    ov.querySelectorAll('[data-pt]').forEach(b=>b.onclick = ()=>{ ov.querySelectorAll('[data-pt]').forEach(x=>x.classList.toggle('active', x === b)); q('.prop-body').dataset.show = b.dataset.pt; });
+    ov.querySelectorAll('[data-pt]').forEach(b=>b.onclick = ()=>propTab(b.dataset.pt));
     ov.querySelectorAll('[data-vw]').forEach(b=>b.onclick = ()=>{ ov.querySelectorAll('[data-vw]').forEach(x=>x.classList.toggle('active', x === b)); q('#propStage').classList.toggle('mob', b.dataset.vw === 'mob'); });
-    q('#propReload').onclick = ()=>propPreview();
-    q('#propForm').onsubmit = e=>{ e.preventDefault(); propSend(); };
-    q('#propMsg').addEventListener('keydown', e=>{ if(e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer: coarse)').matches){ e.preventDefault(); propSend(); } });
-    q('#propUndo').onclick = ()=>propAct('undo');
+    q('#propReload').onclick = ()=>propRefresh(true);
     q('#propPub').onclick = propPublishBox;
     return ov;
   }
+  function propTab(t){ const ov = propEl(); ov.querySelectorAll('[data-pt]').forEach(x=>x.classList.toggle('active', x.dataset.pt === t)); ov.querySelector('.prop-body').dataset.show = t; }
   function propClose(){ const ov = document.getElementById('propOv'); if(ov){ ov.classList.remove('show'); ov.querySelector('#propFrame').removeAttribute('src'); } clearInterval(prop.poll); prop.poll = null; prop.d = null; document.body.classList.remove('prop-open-body'); propLoadList(); }
   function propPreview(){
     const fr = document.getElementById('propFrame'); if(!fr || !prop.d) return;
@@ -14440,45 +14447,53 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     fr.onload = ()=>{ if(y){ let n = 0; const go = ()=>{ try{ fr.contentWindow.scrollTo(0, y); }catch(e){} if(++n < 6) setTimeout(go, 150); }; go(); } };
     fr.src = API_BASE + 'proposal.php?action=preview&deal=' + encodeURIComponent(prop.d.id) + '&t=' + Date.now();
   }
+  // Neuen Stand holen; hat Claude inzwischen etwas geändert, lädt die Vorschau neu
+  async function propRefresh(force){
+    if(!prop.d || prop.busy) return;
+    try{
+      const j = await kgApi('proposal.php?action=status&deal=' + encodeURIComponent(prop.d.id)); if(!prop.d) return;
+      const changed = !prop.p || j.hash !== prop.p.hash, other = !prop.p || j.state !== prop.p.state || j.dirty !== prop.p.dirty || j.error !== prop.p.error;
+      prop.p = j;
+      if(changed || other) propRender();
+      if(changed || force) propPreview();
+      if(changed && !force) kgUndoToast('Vorschau aktualisiert');
+    }catch(e){ if(force) kgUndoToast('Stand konnte nicht geladen werden: ' + e.message); }
+  }
   function propRender(){
-    const ov = propEl(), q = x=>ov.querySelector(x), p = prop.p; if(!p) return;
-    q('#propName').textContent = prop.d ? prop.d.name : '';
+    const ov = propEl(), q = x=>ov.querySelector(x), p = prop.p; if(!p || !prop.d) return;
+    q('#propName').textContent = prop.d.name;
     const st = q('#propState'); st.textContent = propStateLabel(p); st.className = 'prop-state ' + (p.state === 'live' && !p.dirty ? 'ok' : p.state === 'error' ? 'bad' : '');
-    q('#propUndo').disabled = !p.canUndo || prop.busy;
     q('#propPub').textContent = p.state === 'live' ? (p.dirty ? 'Änderungen veröffentlichen' : 'Erneut veröffentlichen') : 'Veröffentlichen';
-    const log = q('#propLog');
-    const intro = `<div class="prop-b a">Rechts siehst du die Seite für <b>${escapeHtml((p.config && p.config.client) || prop.d.name)}</b>. Schreib mir, was anders sein soll: Name, Video, Preis, Reviews, Projekte, Texte. Veröffentlicht wird erst, wenn du oben auf „Veröffentlichen“ tippst.</div>`;
-    log.innerHTML = intro + (p.chat || []).map(m=>`<div class="prop-b ${m.r === 'u' ? 'u' : 'a'}">${escapeHtml(m.t).replace(/\n/g, '<br>')}</div>`).join('') + (prop.busy ? '<div class="prop-b a prop-wait"><i></i><i></i><i></i></div>' : '');
-    log.scrollTop = log.scrollHeight;
-    q('#propSend').disabled = prop.busy; q('#propMsg').disabled = prop.busy;
+    q('#propPub').disabled = prop.busy;
+    const ask = 'Proposal-Seite für ' + prop.d.name + ' anpassen';
+    q('#propLog').innerHTML = `<div class="prop-card"><div class="step-label" style="margin:0 0 6px;">Anpassen in Claude</div>
+        <div class="prop-txt">Schreib in Claude, was anders sein soll: Name, Video, Preis, Reviews, Projekte, Texte. Die Vorschau hier aktualisiert sich von selbst.</div>
+        <div class="prop-ask"><span>${escapeHtml(ask)}</span><button type="button" id="propAskCopy">Kopieren</button></div></div>
+      <div class="prop-card"><div class="step-label" style="margin:0 0 6px;">Stand</div>
+        <div class="prop-kv"><span>Seite</span><b>${escapeHtml(propStateLabel(p))}</b></div>
+        ${propSummary(p.config).map(([k, v])=>`<div class="prop-kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(String(v))}</b></div>`).join('')}
+        <div class="prop-mini"><button type="button" id="propUndo" ${p.canUndo ? '' : 'disabled'}>Letzte Änderung zurücknehmen</button><button type="button" id="propReset">Auf Startwerte zurücksetzen</button></div></div>`;
+    q('#propAskCopy').onclick = async ()=>{ const b = q('#propAskCopy'); try{ await navigator.clipboard.writeText(ask); b.textContent = 'Kopiert ✓'; }catch(e){ b.textContent = 'Bitte von Hand kopieren'; } };
+    q('#propUndo').onclick = ()=>propAct('undo');
+    q('#propReset').onclick = ()=>{ const b = q('#propReset'); if(b.dataset.sure) propAct('reset'); else { b.dataset.sure = '1'; b.textContent = 'Wirklich zurücksetzen?'; } };
     // Link-Zeile bzw. Hinweise
     const box = q('#propBox');
     if(box.dataset.mode !== 'pub'){
-      box.innerHTML = !p.hasKey ? '<div class="prop-note">Für den Chat fehlt der Anthropic-Schlüssel auf dem Server. Du trägst ihn in den Einstellungen bei der Sprachsteuerung ein.</div>'
-        : p.state === 'error' ? `<div class="prop-note bad">${escapeHtml(p.error || 'Veröffentlichen fehlgeschlagen.')}</div>`
-        : (p.url && ['live','queued'].includes(p.state)) ? (p.error ? `<div class="prop-note bad">${escapeHtml(p.error)}</div>` : '') + `<div class="prop-url"><span>${escapeHtml(p.url)}</span><button type="button" id="propCopy">Kopieren</button>${p.state === 'live' ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Öffnen ↗</a><button type="button" id="propOff">Offline nehmen</button>` : ''}</div>${p.state === 'queued' ? '<div class="prop-note">Die Seite geht in den nächsten Minuten online. Du bekommst eine Mitteilung, sobald der Link funktioniert.</div>' : ''}`
+      box.innerHTML = p.state === 'error' ? `<div class="prop-note bad">${escapeHtml(p.error || 'Veröffentlichen fehlgeschlagen.')}</div>`
+        : (p.url && ['live','queued'].includes(p.state)) ? (p.error ? `<div class="prop-note bad">${escapeHtml(p.error)}</div>` : '') + `<div class="prop-url"><span>${escapeHtml(p.url)}</span><button type="button" id="propCopy">Link kopieren</button>${p.state === 'live' ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Öffnen ↗</a><button type="button" id="propOff">Offline nehmen</button>` : ''}</div>${p.state === 'queued' ? '<div class="prop-note">Die Seite geht in den nächsten Minuten online. Du bekommst eine Mitteilung, sobald der Link funktioniert.</div>' : ''}`
         : '';
       const cp = box.querySelector('#propCopy'); if(cp) cp.onclick = async ()=>{ try{ await navigator.clipboard.writeText(p.url); cp.textContent = 'Kopiert ✓'; }catch(e){ cp.textContent = 'Bitte von Hand kopieren'; } };
       const off = box.querySelector('#propOff'); if(off) off.onclick = ()=>{ if(off.dataset.sure){ propAct('unpublish'); } else { off.dataset.sure = '1'; off.textContent = 'Wirklich offline nehmen?'; } };
     }
-    clearInterval(prop.poll); prop.poll = null;
-    if(['queued','queued_off'].includes(p.state)) prop.poll = setInterval(async ()=>{ if(!prop.d || prop.busy) return; try{ const j = await kgApi('proposal.php?action=status&deal=' + encodeURIComponent(prop.d.id)); if(j.state !== prop.p.state){ prop.p = j; propRender(); } }catch(e){} }, 20000);
   }
   async function propOpen(d){
     const ov = propEl(); prop.d = d; prop.p = null; prop.busy = false;
-    ov.querySelector('#propLog').innerHTML = '<div class="prop-b a">Lade …</div>'; ov.querySelector('#propBox').innerHTML = ''; ov.querySelector('#propBox').dataset.mode = '';
-    ov.classList.add('show'); document.body.classList.add('prop-open-body');
+    ov.querySelector('#propLog').innerHTML = '<div class="prop-card"><div class="prop-txt">Lade …</div></div>'; ov.querySelector('#propBox').innerHTML = ''; ov.querySelector('#propBox').dataset.mode = '';
+    propTab('prev'); ov.classList.add('show'); document.body.classList.add('prop-open-body');
     try{ prop.p = await kgApi('proposal.php?action=get&deal=' + encodeURIComponent(d.id)); }
-    catch(e){ ov.querySelector('#propLog').innerHTML = '<div class="prop-b a">Die Proposal-Seite konnte nicht geladen werden: ' + escapeHtml(e.message) + '</div>'; return; }
+    catch(e){ ov.querySelector('#propLog').innerHTML = '<div class="prop-card"><div class="prop-txt">Die Proposal-Seite konnte nicht geladen werden: ' + escapeHtml(e.message) + '</div></div>'; propTab('info'); return; }
     propRender(); propPreview();
-    if(!window.matchMedia('(pointer: coarse)').matches) setTimeout(()=>ov.querySelector('#propMsg').focus(), 200);
-  }
-  async function propSend(){
-    const ov = propEl(), ta = ov.querySelector('#propMsg'), text = ta.value.trim();
-    if(!text || prop.busy || !prop.p) return;
-    prop.busy = true; prop.p.chat = (prop.p.chat || []).concat([{ r:'u', t:text }]); ta.value = ''; propRender();
-    try{ const j = await kgApi('proposal.php?action=chat', { deal:prop.d.id, message:text }); prop.busy = false; prop.p = j; propRender(); if(j.changed) propPreview(); }
-    catch(e){ prop.busy = false; prop.p.chat.push({ r:'a', t:'Das hat nicht geklappt: ' + e.message }); ta.value = text; propRender(); }
+    clearInterval(prop.poll); prop.poll = setInterval(()=>{ if(document.visibilityState === 'visible') propRefresh(); }, 6000);
   }
   async function propAct(action, extra){
     if(prop.busy || !prop.d) return;
@@ -14489,6 +14504,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
   // Ordnername festlegen und online stellen
   function propPublishBox(){
     const p = prop.p; if(!p || prop.busy) return;
+    propTab('info');
     const box = propEl().querySelector('#propBox'); box.dataset.mode = 'pub';
     const slugify = s=>String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
     box.innerHTML = `<div class="prop-pub"><div class="turn-title">Adresse der Seite</div>
@@ -14498,6 +14514,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     const inp = box.querySelector('#propSlug'); inp.oninput = ()=>{ const c = inp.selectionStart; inp.value = inp.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'); try{ inp.setSelectionRange(c, c); }catch(e){} };
     box.querySelector('#propPubNo').onclick = ()=>{ box.dataset.mode = ''; propRender(); };
     box.querySelector('#propPubGo').onclick = async ()=>{ const d = prop.d; const ok = await propAct('publish', { slug: slugify(inp.value) }); if(ok && d){ crmProposalTaskDone(d); kgUndoToast(prop.p && prop.p.state === 'live' ? 'Proposal-Seite ist online ✓' : 'Proposal-Seite geht in ein paar Minuten online'); } };
+    box.scrollIntoView({ block:'nearest' });
     setTimeout(()=>inp.focus(), 50);
   }
   window.kgPropOpen = id=>{ switchTab('crm'); crmLoad().then(()=>{ const d = crm.list.find(x=>x.id === id); if(d) propOpen(d); }); };
