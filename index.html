@@ -4358,7 +4358,10 @@
     const lines = [];
     lines.push(`Du bist ein einfühlsamer, aber ehrlicher persönlicher Coach. Die Person hat gerade ihre ${reflLabel(tf)}reflexion abgeschlossen. Schreib ihr einen ausführlichen Coaching-Bericht auf Deutsch mit konkreten Impulsfragen zum Weiterdenken. Sprich sie direkt an ("du").`);
     lines.push('');
-    lines.push('## Rückblick auf die Ziele dieses Zeitraums');
+    const curLbl = periodLabel(tf, getPeriodKey(tf, getReflectionDate())), nextLbl = periodLabel(tf, nextPeriodKey);
+    lines.push(`Der Bericht gilt für: ${curLbl}. Nur dieser Zeitraum wird rückblickend bewertet.`);
+    lines.push('');
+    lines.push(`## Rückblick auf die Ziele dieses Zeitraums (${curLbl})`);
     if(reflectionReviewResults.length === 0){
       lines.push('Keine Ziele für diesen Zeitraum gesetzt gewesen.');
     } else {
@@ -4367,7 +4370,8 @@
       });
     }
     lines.push('');
-    lines.push('## Neu gesetzte Ziele für den nächsten Zeitraum');
+    lines.push(`## Neu gesetzte Ziele für den NÄCHSTEN Zeitraum (${nextLbl})`);
+    lines.push(`WICHTIG: Diese Ziele hat Dominic gerade eben erst für ${nextLbl} festgelegt. Sie liegen in der Zukunft und sind noch gar nicht fällig. Behandle sie niemals als Ziele von ${curLbl}, nenne sie nicht "offen", "nicht erledigt" oder "nicht geschafft" und ziehe daraus keine Kritik. Du darfst sie nur als Ausblick kommentieren (z. B. ob sie klar und machbar sind).`);
     if(newGoalsDraft.length === 0){
       lines.push('Keine neuen Ziele gesetzt.');
     } else {
