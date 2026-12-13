@@ -2021,6 +2021,10 @@
 .tg-eitem button{ height:40px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); font-size:16px; cursor:pointer; padding:0; }
 .tg-eitem button:disabled{ opacity:.25; }
 .tg-enew button{ border-color:rgba(34,227,211,.5); color:var(--forest); font-size:20px; }
+.tg-note{ display:block; margin-top:3px; font-size:13.5px; line-height:1.45; color:var(--ink-soft); white-space:pre-line; text-decoration:none; }
+.tg-item.on .tg-note{ opacity:.6; }
+.tg-eitem .tg-en{ grid-column:1 / -1; margin:0; min-height:40px; padding:9px 12px; font-size:14px; line-height:1.4; resize:none; overflow:hidden; }
+.tg-eitems .tg-eitem{ padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.05); }
 .tg-quick{ display:flex; gap:6px; border-top:1px solid rgba(255,255,255,.05); padding:8px 0 4px; }
 .tg-quick input{ flex:1; min-width:0; margin:0; background:transparent; border:0; padding:8px 0 8px 36px; font-size:15px; color:var(--ink); box-shadow:none; }
 .tg-quick input::placeholder{ color:var(--ink-soft); opacity:.7; }
@@ -13132,7 +13136,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
           <div class="tg-items">${b.items.map(i=>{ const lk = tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
             return `<div class="tg-item${on ? ' on' : ''}" data-i="${i.id}">
               <button type="button" class="tg-check" role="checkbox" aria-checked="${on}" aria-label="${escapeHtml(i.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-              <span class="tg-text">${escapeHtml(i.text)}</span>
+              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}</span>
               ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
               ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
             </div>`; }).join('') }</div>
@@ -13231,13 +13235,14 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         <div class="tg-days">${TG_DAYS.map((n, i)=>`<button type="button" data-d="${i}" class="${d.tage.includes(i) ? 'on' : ''}">${n}</button>`).join('')}</div>
         <label class="set-toggle" style="padding:10px 0 4px;"><span><b>Erinnern zum Start</b><small>Push aufs Handy, wenn der Block beginnt</small></span><input type="checkbox" role="switch" id="tgEPush" ${d.push ? 'checked' : ''}><i></i></label>
         <div class="step-label" style="margin-top:12px;">Punkte</div>
-        <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button></div>`).join('')}</div>
+        <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button><textarea class="tg-en" rows="1" placeholder="Beschreibung (optional)" maxlength="600">${escapeHtml(i.note || '')}</textarea></div>`).join('')}</div>
         <div class="tg-eitem tg-enew"><input type="text" id="tgNT" placeholder="Neuer Punkt, z. B. Lesen" maxlength="80" enterkeyhint="done"><input type="number" id="tgNM" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" id="tgNAdd" aria-label="Punkt hinzufügen">+</button></div>
         <div class="nav-row" style="margin-top:16px;">${b ? '<button type="button" class="entry-delete" id="tgEDel" style="margin:0;">Block löschen</button>' : '<span></span>'}<button type="button" class="primary" id="tgESave">Speichern</button></div>
         <div class="save-status" id="tgESt"></div>`);
       const c = ernModalCard(), st = c.querySelector('#tgESt');
       const sync = ()=>{ d.name = c.querySelector('#tgEName').value.trim(); d.von = c.querySelector('#tgEVon').value; d.bis = c.querySelector('#tgEBis').value; d.push = c.querySelector('#tgEPush').checked;
-        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; }); };
+        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); }); };
+      c.querySelectorAll('.tg-en').forEach(t=>{ const fit = ()=>{ t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; }; t.oninput = fit; fit(); });
       const addNew = ()=>{ const t = c.querySelector('#tgNT').value.trim(); if(!t) return false; sync(); d.items.push({ id:tgId(), text:t, min:+c.querySelector('#tgNM').value || 0 }); return true; };
       c.querySelectorAll('.tg-days button').forEach(x=>x.onclick = ()=>{ const i = +x.dataset.d; d.tage = d.tage.includes(i) ? d.tage.filter(y=>y !== i) : d.tage.concat(i).sort(); x.classList.toggle('on'); });
       c.querySelector('#tgNAdd').onclick = ()=>{ if(addNew()){ draw(); const n = ernModalCard().querySelector('#tgNT'); n && n.focus(); } else c.querySelector('#tgNT').focus(); };
