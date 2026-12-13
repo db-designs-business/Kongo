@@ -92,6 +92,12 @@ if ($type === 'slack' || $type === 'upwork') {
       }
     } catch (Throwable $e) { echo 'Withings-Fehler: ' . $e->getMessage() . "\n"; }
   }
+  // Proposal-Seiten: in der App freigegebene Seiten auf die Homepage stellen (die Website selbst darf dort nicht schreiben)
+  try {
+    require_once __DIR__ . '/../api/proposal_lib.php';
+    $pm = prop_run_queue();
+    if ($pm) { echo date('c') . ' proposal: ' . count($pm) . " Seite(n) veröffentlicht\n"; $upMsgs = array_merge($upMsgs, $pm); }
+  } catch (Throwable $e) { echo 'Proposal-Fehler: ' . $e->getMessage() . "\n"; }
   if ($upMsgs) echo kg_push_all($upMsgs) . " Gerät(e) für Upwork benachrichtigt\n";
   if ($type === 'upwork') exit(0);
 }

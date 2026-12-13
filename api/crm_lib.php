@@ -7,7 +7,7 @@ require_once __DIR__ . '/notify_lib.php';
 const CRM_BASE = 'appFqTB9ogHBBIFU9'; const CRM_TBL = 'tblKgCrmDeals0001'; const CRM_TASK_TBL = 'tblibWJMIvlTBELVO';
 // Spalten, aus denen ein gebuchter Call automatisch nach „Meeting booked“ schiebt (weiter hinten wird nichts zurückgeschoben)
 const CRM_BEFORE_MEETING = ['lead', 'active', 'noshow', 'cancelled', 'fu_budget', 'fu_ghosted', 'fu_logistics'];
-const CRM_COL_NAMES = ['lead' => 'Leads', 'meeting' => 'Meeting booked', 'showup' => 'Show up', 'noshow' => 'No Show', 'cancelled' => 'Cancelled', 'proposal' => 'Proposal Delivered', 'active' => 'Active conversation',
+const CRM_COL_NAMES = ['lead' => 'Leads', 'meeting' => 'Meeting booked', 'showup' => 'Show up', 'noshow' => 'No Show', 'cancelled' => 'Cancelled', 'proposal_todo' => 'Proposal schicken', 'proposal' => 'Proposal Delivered', 'active' => 'Active conversation',
   'won_paid' => 'Won (paid)', 'won_upsell' => 'Won (upselling)', 'fu_budget' => 'Follow up later: Budget', 'fu_ghosted' => 'Follow up later: Ghosted', 'fu_logistics' => 'Follow up later: Logistics', 'notfit' => 'Not a good fit'];
 
 function crm_rows(int $uid): array {
