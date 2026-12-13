@@ -2050,6 +2050,13 @@
 .iv-pre-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .iv-pre-actions button{ min-height:40px; padding:0 14px; font-size:13.5px; }
 .iv-pre-del{ color:var(--ink-soft); margin-left:auto; }
+.tg-eitem .tg-eu{ grid-column:1 / -1; margin:0; height:40px; padding:0 12px; font-size:14px; }
+a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--forest); font-size:17px; }
+.tg-item{ gap:6px; }
+.tg-check{ margin-right:4px; }
+.tg-text{ min-width:0; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; }
+.tg-go{ flex:0 0 32px; width:32px; }
+.tg-tmr{ min-width:56px; padding:0 10px; }
 .tg-quick{ display:flex; gap:6px; border-top:1px solid rgba(255,255,255,.05); padding:8px 0 4px; }
 .tg-quick input{ flex:1; min-width:0; margin:0; background:transparent; border:0; padding:8px 0 8px 36px; font-size:15px; color:var(--ink); box-shadow:none; }
 .tg-quick input::placeholder{ color:var(--ink-soft); opacity:.7; }
@@ -13162,6 +13169,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
             return `<div class="tg-item${on ? ' on' : ''}" data-i="${i.id}">
               <button type="button" class="tg-check" role="checkbox" aria-checked="${on}" aria-label="${escapeHtml(i.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
               <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}${i.art === 'pool' ? `<small class="tg-kind">🎲 Zufällige Übung${(i.pool || []).length ? ' · ' + i.pool.length : ''}</small>` : i.art === 'worksheets' ? '<small class="tg-kind">🎲 Zufälliges Worksheet</small>' : i.art === 'link' && i.ziel ? `<small class="tg-kind">↗ ${escapeHtml(((tgTargets || []).find(x=>x[0] === i.ziel) || [0, 'Öffnet einen Bereich'])[1].replace(/^Bereich: /, ''))}</small>` : ''}</span>
+              ${tgUrlOk(i.url) ? `<a class="tg-go tg-url" href="${escapeHtml(i.url)}" target="_blank" rel="noopener" aria-label="${/spotify/i.test(i.url) ? 'In Spotify öffnen' : 'Link öffnen'}">${/spotify|music\.apple|youtu|soundcloud/i.test(i.url) ? '♫' : '🔗'}</a>` : ''}
               ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
               ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
             </div>`; }).join('') }</div>
@@ -13201,7 +13209,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
       row.querySelector('.tg-check').onclick = flip;
       row.querySelector('.tg-text').onclick = ()=>{ const it = tgItem(id); it && it.art === 'link' ? tgGo(it.ziel) : it && it.art && it.art !== 'check' ? tgDraw(id) : flip(); };
     });
-    el.querySelectorAll('.tg-go').forEach(b=>b.onclick = ()=>{ if(b.dataset.go === '__ziel') return tgGo((tgItem(b.closest('.tg-item').dataset.i) || {}).ziel); b.dataset.go === '__pomo' ? (window.kgPomoOpen && window.kgPomoOpen()) : switchTab(b.dataset.go); });
+    el.querySelectorAll('button.tg-go').forEach(b=>b.onclick = ()=>{ if(b.dataset.go === '__ziel') return tgGo((tgItem(b.closest('.tg-item').dataset.i) || {}).ziel); b.dataset.go === '__pomo' ? (window.kgPomoOpen && window.kgPomoOpen()) : switchTab(b.dataset.go); });
     el.querySelectorAll('.tg-tmr').forEach(b=>b.onclick = ()=>tgTimer(b.dataset.t));
     renderHomeTag();
   }
@@ -13235,6 +13243,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     if(z.startsWith('iv:')){ switchTab('koerper'); return window.kgOpenIvPreset(z.slice(3)); }
     if(z.startsWith('plan:')){ switchTab('koerper'); return window.kgStartPlan(z.slice(5)); }
   }
+  const tgUrlOk = u=>/^(https?:\/\/|spotify:)[^\s"'<>]+$/i.test(u || '');
   const tgItem = id=>{ let r = null; (tg.blocks || []).forEach(b=>b.items.forEach(i=>{ if(i.id === id) r = i; })); return r; };
   const tgBlockOf = id=>(tg.blocks || []).find(b=>b.items.some(i=>i.id === id));
   async function tgSaveItems(b){ await airtableFetch(TABLE_TAG + '/' + b.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Items':JSON.stringify(b.items) } }) }, ROUTINEN_BASE_ID); cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID); }
@@ -13343,13 +13352,14 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         <label class="set-toggle" style="padding:10px 0 4px;"><span><b>Erinnern zum Start</b><small>Push aufs Handy, wenn der Block beginnt</small></span><input type="checkbox" role="switch" id="tgEPush" ${d.push ? 'checked' : ''}><i></i></label>
         <div class="step-label" style="margin-top:12px;">Punkte</div>
         <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button><textarea class="tg-en" rows="1" placeholder="Beschreibung (optional)" maxlength="600">${escapeHtml(i.note || '')}</textarea>
+          <input type="url" class="tg-eu" value="${escapeHtml(i.url || '')}" placeholder="Link (optional), z. B. Spotify-Playlist" maxlength="400" inputmode="url" autocapitalize="off" autocorrect="off">
           <div class="tg-eart"><select class="tg-ea" aria-label="Beim Antippen"><option value="check"${!i.art || i.art === 'check' ? ' selected' : ''}>Antippen: abhaken</option><option value="pool"${i.art === 'pool' ? ' selected' : ''}>Antippen: zufällige Übung</option><option value="worksheets"${i.art === 'worksheets' ? ' selected' : ''}>Antippen: zufälliges Worksheet</option><option value="link"${i.art === 'link' ? ' selected' : ''}>Antippen: Bereich öffnen</option></select>${i.art === 'link' ? `<select class="tg-ez" aria-label="Ziel"><option value="">Ziel wählen …</option>${(tgTargets || []).map(x=>`<option value="${escapeHtml(x[0])}"${i.ziel === x[0] ? ' selected' : ''}>${escapeHtml(x[1])}</option>`).join('')}</select>` : ''}${i.art === 'pool' ? `<button type="button" data-pool>Übungen (${(i.pool || []).length})</button>` : ''}</div></div>`).join('')}</div>
         <div class="tg-eitem tg-enew"><input type="text" id="tgNT" placeholder="Neuer Punkt, z. B. Lesen" maxlength="80" enterkeyhint="done"><input type="number" id="tgNM" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" id="tgNAdd" aria-label="Punkt hinzufügen">+</button></div>
         <div class="nav-row" style="margin-top:16px;">${b ? '<button type="button" class="entry-delete" id="tgEDel" style="margin:0;">Block löschen</button>' : '<span></span>'}<button type="button" class="primary" id="tgESave">Speichern</button></div>
         <div class="save-status" id="tgESt"></div>`);
       const c = ernModalCard(), st = c.querySelector('#tgESt');
       const sync = ()=>{ d.name = c.querySelector('#tgEName').value.trim(); d.von = c.querySelector('#tgEVon').value; d.bis = c.querySelector('#tgEBis').value; d.push = c.querySelector('#tgEPush').checked;
-        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); i.art = r.querySelector('.tg-ea').value; const z = r.querySelector('.tg-ez'); if(z) i.ziel = z.value; }); };
+        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); i.url = r.querySelector('.tg-eu').value.trim(); i.art = r.querySelector('.tg-ea').value; const z = r.querySelector('.tg-ez'); if(z) i.ziel = z.value; }); };
       c.querySelectorAll('.tg-ea').forEach(x=>x.onchange = ()=>{ sync(); draw(); });
       c.querySelectorAll('[data-pool]').forEach(x=>x.onclick = ()=>{ sync(); tgPoolEdit(d.items[+x.closest('.tg-eitem').dataset.k], draw); });
       c.querySelectorAll('.tg-en').forEach(t=>{ const fit = ()=>{ t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; }; t.oninput = fit; fit(); });
@@ -13363,6 +13373,8 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         addNew(); sync(); d.items = d.items.filter(i=>i.text);
         if(!d.name){ st.textContent = 'Bitte einen Namen eingeben.'; return; }
         if(!d.tage.length){ st.textContent = 'Wähl mindestens einen Tag.'; return; }
+        const bad = d.items.find(i=>i.url && !tgUrlOk(i.url));
+        if(bad){ st.textContent = 'Der Link bei „' + bad.text + '“ ist ungültig. Er muss mit https:// beginnen.'; return; }
         st.textContent = 'Speichere ...';
         const fields = { 'Name':d.name, 'Von':d.von, 'Bis':d.bis, 'Tage':d.tage.join(','), 'Erinnern':d.push ? '1' : '', 'Items':JSON.stringify(d.items) };
         try{
