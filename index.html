@@ -1961,6 +1961,20 @@
 /* Abhak-Kreise: Haken blendet ein statt zu springen */
 .prio-item.done .prio-check{ transition:background-color 160ms ease, border-color 160ms ease, box-shadow .2s ease, transform 160ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce){ .nav-menu{ transition:opacity 150ms ease; } @starting-style{ .nav-menu{ transform:none; } } }
+/* ---------- Mood Grid ---------- */
+.mood-pick{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.mood-pick button{ display:flex; align-items:center; gap:12px; min-height:48px; padding:0 14px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink); font-size:15.5px; font-weight:600; cursor:pointer; text-align:left; transition:background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out); }
+.mood-pick button i{ width:20px; height:20px; border-radius:6px; background:var(--mc); flex:0 0 auto; }
+.mood-pick button.on{ border-color:var(--mc); background:color-mix(in srgb, var(--mc) 14%, transparent); }
+.mood-grid{ display:grid; grid-template-columns:22px repeat(12, 1fr); gap:3px; margin-top:10px; max-width:420px; }
+.mood-grid i{ aspect-ratio:1; border-radius:4px; background:rgba(255,255,255,.07); }
+.mood-grid i.off{ background:transparent; }
+.mood-grid i.today{ outline:1.5px solid var(--ink); outline-offset:1px; }
+.mood-grid .mg-h, .mood-grid .mg-d{ font-size:10px; color:var(--ink-soft); text-align:center; font-variant-numeric:tabular-nums; align-self:center; }
+.mood-legend{ display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:12px; font-size:12px; color:var(--ink-soft); }
+.mood-legend span{ display:inline-flex; align-items:center; gap:5px; }
+.mood-legend i, .mood-dot{ display:inline-block; width:11px; height:11px; border-radius:3px; }
+.mood-dot{ margin-right:7px; vertical-align:-1px; }
 /* ---------- Mein Tag (Tagesablauf) ---------- */
 :root{ --ease-out:cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer:cubic-bezier(0.32, 0.72, 0, 1); }
 .tg-top{ display:flex; align-items:center; justify-content:space-between; margin:4px 0 12px; }
@@ -3641,7 +3655,8 @@
       'Schachzüge für morgen: ' + entry.schachzuege,
       'Körperlich & mental: ' + entry.koerperlichMental,
       'Was hilft, mich besser zu fühlen: ' + entry.tunBesser,
-      'Freitext: ' + entry.freitext
+      'Freitext: ' + entry.freitext,
+      'Stimmung: ' + ((moodOf(entry.stimmung) || [])[1] || '-')
     ].join('\n');
   }
 
@@ -4083,7 +4098,7 @@
   function renderReflectionContentStep(tf){
     if(tf === 'Tag'){
       eveningStepIndex = 0;
-      eveningData = { erfolge:["","",""], schwierig:"", dankbarkeit:["","",""], morgenBesser:"", schachzuege:"", koerperlichMental:"", tunBesser:"", freitext:"" };
+      eveningData = { erfolge:["","",""], schwierig:"", dankbarkeit:["","",""], morgenBesser:"", schachzuege:"", koerperlichMental:"", tunBesser:"", freitext:"", stimmung:"" };
       renderEveningStep();
       return;
     }
@@ -4257,11 +4272,13 @@
     const { start, end } = getPeriodRange(tf, getReflectionDate());
     let journalEntries = [];
     let workEntries = [];
+    let mood = null;
     try{
       const evRecords = await airtableList(TABLE_EVENING);
       journalEntries = evRecords
         .map(r=>mapEveningFieldsFromAirtable(r.fields))
         .filter(e=>{ const d = new Date(e.date); return d >= start && d < end; });
+      mood = moodStats(moodMap(evRecords), start, end);
     }catch(e){ /* ignore */ }
     try{
       const workRecords = await airtableList(TABLE_WORK);
@@ -4277,7 +4294,7 @@
         .sort((a, b)=>String(b['Datum']).localeCompare(String(a['Datum'])));
       if(cr[0]) lastCoaching = { datum: cr[0]['Datum'], fragen: extractImpulseQuestions(cr[0]['Bericht'] || ''), antworten: cr[0]['Antworten'] || '', dialog: coachDialogParse(cr[0]['Dialog']) };
     }catch(e){ /* ignore */ }
-    return { journalEntries, workEntries, lastCoaching };
+    return { journalEntries, workEntries, lastCoaching, mood };
   }
 
 
@@ -4356,6 +4373,16 @@
     } else {
       newGoalsDraft.forEach(g=>{ lines.push(`- "${g.text}" (${g.kategorie}${g.prioritaet ? ', '+g.prioritaet : ''})`); });
     }
+    if(context.mood && context.mood.n > 0){
+      const M = context.mood;
+      lines.push('');
+      lines.push('## Stimmung (Mood Grid, eine Bewertung pro Tag)');
+      if(tf === 'Tag') lines.push('Stimmung des Tages: ' + MOODS.filter(m=>M.c[m[0]]).map(m=>m[1]).join(', '));
+      else {
+        lines.push(`Eingetragen an ${M.n} von ${M.days} Tagen: ` + MOODS.filter(m=>M.c[m[0]]).map(m=>`${M.c[m[0]]}x ${m[1]}`).join(', ') + '.');
+        lines.push('Werte die Stimmungen im Bericht kurz aus, mit konkreten Zahlen (z. B. "3 von 7 Tagen waren glücklich, nur 1 schlecht"). Suche in den Journal-Einträgen nach Zusammenhängen: Was war an guten Tagen anders als an schlechten? Bei längeren Zeiträumen auch den Verlauf benennen. Tage ohne Eintrag nicht als schlecht werten.');
+      }
+    }
     if(context.journalEntries.length > 0){
       lines.push('');
       lines.push('## Abend-Journal-Einträge in diesem Zeitraum');
@@ -4363,7 +4390,7 @@
       context.journalEntries.forEach(e=>{
         const nx = new Date(e.date); nx.setDate(nx.getDate() + 1);
         const nxL = nx.toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' });
-        const parts = [['Erfolge', e.erfolge.join('; ')], ['Schwierig', e.schwierig], ['Dankbarkeit', e.dankbarkeit.join('; ')], ['Vorsatz für den Folgetag (' + nxL + ')', e.morgenBesser], ['Geplante Schachzüge für den Folgetag (' + nxL + ', noch nicht fällig)', e.schachzuege], ['Körperlich/mental', e.koerperlichMental], ['Was hilft', e.tunBesser], ['Freitext', e.freitext]].filter(([, v])=>v && String(v).trim());
+        const parts = [['Erfolge', e.erfolge.join('; ')], ['Schwierig', e.schwierig], ['Dankbarkeit', e.dankbarkeit.join('; ')], ['Vorsatz für den Folgetag (' + nxL + ')', e.morgenBesser], ['Geplante Schachzüge für den Folgetag (' + nxL + ', noch nicht fällig)', e.schachzuege], ['Körperlich/mental', e.koerperlichMental], ['Was hilft', e.tunBesser], ['Freitext', e.freitext], ['Stimmung des Tages', (moodOf(e.stimmung) || [])[1]]].filter(([, v])=>v && String(v).trim());
         lines.push('- Eintrag vom ' + new Date(e.date).toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' }) + ': ' + parts.map(([k, v])=>k + ': ' + v).join(' | '));
       });
     }
@@ -5329,9 +5356,36 @@
     schachzuege: "",
     koerperlichMental: "",
     tunBesser: "",
-    freitext: ""
+    freitext: "",
+    stimmung: ""
   };
-  const EVENING_STEPS = ['abschluss','erfolge','schwierig','dankbarkeit','morgen','freitext'];
+  const EVENING_STEPS = ['abschluss','erfolge','schwierig','dankbarkeit','morgen','stimmung','freitext'];
+  // Mood Grid: eine Stimmung pro Tag, über das Jahr als Raster
+  const MOODS = [['5', 'Glücklich', '#facc15'], ['4', 'Gut', '#34d399'], ['3', 'Neutral', '#60a5fa'], ['2', 'Schlecht', '#fb923c'], ['1', 'Sehr schlecht', '#f87171']];
+  const moodOf = k=>MOODS.find(m=>m[0] === String(k));
+  function moodMap(records){   // Tag -> Stimmung (der neueste Eintrag eines Tages zählt)
+    const map = {};
+    records.slice().sort((a, b)=>String(a.fields['Datum'] || '').localeCompare(String(b.fields['Datum'] || ''))).forEach(r=>{ const f = r.fields || {}; if(f['Stimmung'] && f['Datum']) map[dayStr(new Date(f['Datum']))] = String(f['Stimmung']); });
+    return map;
+  }
+  function moodGridHtml(map, year, pending){
+    const mon = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], t = todayStr();
+    let h = '<div class="mood-grid"><span></span>' + mon.map(m=>`<span class="mg-h">${m}</span>`).join('');
+    for(let d = 1; d <= 31; d++){
+      h += `<span class="mg-d">${d}</span>`;
+      for(let m = 0; m < 12; m++){
+        const valid = new Date(year, m, d).getMonth() === m, ds = year + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        const k = (pending && pending.day === ds) ? pending.mood : map[ds], mo = k && moodOf(k);
+        h += valid ? `<i class="${ds === t ? 'today' : ''}" ${mo ? `style="background:${mo[2]}" title="${d}.${m + 1}. ${mo[1]}"` : ''}></i>` : '<i class="off"></i>';
+      }
+    }
+    return h + '</div><div class="mood-legend">' + MOODS.map(m=>`<span><i style="background:${m[2]}"></i>${m[1]}</span>`).join('') + '</div>';
+  }
+  function moodStats(map, start, end){   // Zählung im Zeitraum [start, end)
+    const c = {}; let n = 0, days = 0;
+    for(const d = new Date(start); d < end; d.setDate(d.getDate() + 1)){ days++; const k = map[dayStr(d)]; if(k){ c[k] = (c[k] || 0) + 1; n++; } }
+    return { c, n, days };
+  }
   let eveningStepIndex = 0;
 
   function renderEveningStep(){
@@ -5372,6 +5426,13 @@
       bodyHtml = `<div class="question">Wie fühle ich mich gerade körperlich und mental?</div><textarea id="koerperlichInput" placeholder="Deine Antwort ...">${escapeHtml(eveningData.koerperlichMental)}</textarea>
         <div class="turn-title" style="margin-top:14px;">Was kann ich tun, um mich besser zu fühlen?</div>
         <textarea id="tunBesserInput" placeholder="Deine Antwort ...">${escapeHtml(eveningData.tunBesser)}</textarea>`;
+    } else if(key === 'stimmung'){
+      bodyHtml = `<div class="question">Wie war dein Tag?</div>
+        <div class="hint">Denk kurz zurück: Was lief heute gut? Was hätte besser laufen können? Dann wähl die Farbe für deinen Tag.</div>
+        <div class="mood-pick">${MOODS.map(m=>`<button type="button" data-mood="${m[0]}" class="${eveningData.stimmung === m[0] ? 'on' : ''}" style="--mc:${m[2]}"><i></i>${m[1]}</button>`).join('')}</div>
+        <div class="turn-title" style="margin-top:18px;">Dein Jahr ${getReflectionDate().getFullYear()}</div>
+        <div id="moodGridHost"><div class="loading">Lade ...</div></div>
+        <div class="hint" style="margin-top:14px;"><b>Nicht vergessen:</b> Am Jahresende denken wir immer „Was für ein hartes Jahr“. Wenn du dann auf dieses Raster schaust, siehst du: Es war nicht so schlimm, wie du dachtest. Du siehst deinen Fortschritt und wie sehr du gewachsen bist.</div>`;
     } else if(key === 'freitext'){
       bodyHtml = `<div class="question">Freitext</div><textarea id="freitextInput" placeholder="Was dich sonst noch beschäftigt ...">${escapeHtml(eveningData.freitext)}</textarea>`;
     }
@@ -5401,6 +5462,16 @@
     if(key === 'koerperlich'){
       document.getElementById('koerperlichInput').addEventListener('input', e=>{ eveningData.koerperlichMental = e.target.value; });
       document.getElementById('tunBesserInput').addEventListener('input', e=>{ eveningData.tunBesser = e.target.value; });
+    }
+    if(key === 'stimmung'){
+      const host = document.getElementById('moodGridHost'), rd = getReflectionDate();
+      let map = {};
+      const draw = ()=>{ host.innerHTML = moodGridHtml(map, rd.getFullYear(), eveningData.stimmung ? { day:dayStr(rd), mood:eveningData.stimmung } : null); };
+      airtableList(TABLE_EVENING).then(r=>{ map = moodMap(r); if(document.getElementById('moodGridHost') === host) draw(); }).catch(()=>draw());
+      reflexionContent.querySelectorAll('.mood-pick button').forEach(b=>b.onclick = ()=>{
+        eveningData.stimmung = eveningData.stimmung === b.dataset.mood ? '' : b.dataset.mood;
+        reflexionContent.querySelectorAll('.mood-pick button').forEach(x=>x.classList.toggle('on', x.dataset.mood === eveningData.stimmung)); draw();
+      });
     }
     if(key === 'freitext') document.getElementById('freitextInput').addEventListener('input', e=>{ eveningData.freitext = e.target.value; });
 
@@ -5452,7 +5523,8 @@
       'Schachzüge': entry.schachzuege,
       'Körperlich und mental': entry.koerperlichMental,
       'Was hilft': entry.tunBesser,
-      'Freitext': entry.freitext
+      'Freitext': entry.freitext,
+      'Stimmung': entry.stimmung || ''
     };
     try{
       await airtableCreate(TABLE_EVENING, fields);
@@ -5477,7 +5549,8 @@
       schachzuege: f['Schachzüge'] || '',
       koerperlichMental: f['Körperlich und mental'] || '',
       tunBesser: f['Was hilft'] || '',
-      freitext: f['Freitext'] || ''
+      freitext: f['Freitext'] || '',
+      stimmung: f['Stimmung'] ? String(f['Stimmung']) : ''
     };
   }
 
@@ -5524,6 +5597,8 @@
       const entries = records.map(r=>({ key: r.id, data: mapEveningFieldsFromAirtable(r.fields) }));
       entries.sort((a,b)=> new Date(b.data.date) - new Date(a.data.date));
       renderEveningJournal(entries);
+      const mm = moodMap(records);
+      if(Object.keys(mm).length) eveningJournalEl.insertAdjacentHTML('afterbegin', `<div class="card"><div class="step-label">Mood Grid ${new Date().getFullYear()}</div>${moodGridHtml(mm, new Date().getFullYear())}</div>`);
     }catch(e){
       eveningJournalEl.innerHTML = '<div class="empty">Einträge konnten nicht geladen werden.</div>';
     }
@@ -5558,6 +5633,7 @@
           <div class="summary-a">${escapeHtml(e.data.tunBesser) || '–'}</div>
           <div class="summary-q">Freitext</div>
           <div class="summary-a">${escapeHtml(e.data.freitext) || '–'}</div>
+          ${moodOf(e.data.stimmung) ? `<div class="summary-q">Stimmung</div><div class="summary-a"><i class="mood-dot" style="background:${moodOf(e.data.stimmung)[2]}"></i>${moodOf(e.data.stimmung)[1]}</div>` : ''}
           <button class="entry-delete" data-key="${e.key}">Eintrag löschen</button>
         </div>
       </div>`;
