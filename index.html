@@ -4359,9 +4359,12 @@
     if(context.journalEntries.length > 0){
       lines.push('');
       lines.push('## Abend-Journal-Einträge in diesem Zeitraum');
+      lines.push('WICHTIG: "Vorsatz für den Folgetag" und "Geplante Schachzüge für den Folgetag" hat Dominic abends für den NÄCHSTEN Tag aufgeschrieben. Sie sind Pläne, keine Aufgaben des Tages, an dem der Eintrag entstand. Werte sie nie als "nicht erledigt" für diesen Tag. Liegt der Folgetag nach dem Berichtszeitraum, erwähne sie höchstens als Ausblick.');
       context.journalEntries.forEach(e=>{
-        const parts = [['Erfolge', e.erfolge.join('; ')], ['Schwierig', e.schwierig], ['Dankbarkeit', e.dankbarkeit.join('; ')], ['Morgen besser', e.morgenBesser], ['Schachzüge für morgen', e.schachzuege], ['Körperlich/mental', e.koerperlichMental], ['Was hilft', e.tunBesser], ['Freitext', e.freitext]].filter(([, v])=>v && String(v).trim());
-        lines.push('- ' + (tf === 'Tag' ? '' : new Date(e.date).toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' }) + ': ') + parts.map(([k, v])=>k + ': ' + v).join(' | '));
+        const nx = new Date(e.date); nx.setDate(nx.getDate() + 1);
+        const nxL = nx.toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' });
+        const parts = [['Erfolge', e.erfolge.join('; ')], ['Schwierig', e.schwierig], ['Dankbarkeit', e.dankbarkeit.join('; ')], ['Vorsatz für den Folgetag (' + nxL + ')', e.morgenBesser], ['Geplante Schachzüge für den Folgetag (' + nxL + ', noch nicht fällig)', e.schachzuege], ['Körperlich/mental', e.koerperlichMental], ['Was hilft', e.tunBesser], ['Freitext', e.freitext]].filter(([, v])=>v && String(v).trim());
+        lines.push('- Eintrag vom ' + new Date(e.date).toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' }) + ': ' + parts.map(([k, v])=>k + ': ' + v).join(' | '));
       });
     }
     if(context.workEntries.length > 0){
