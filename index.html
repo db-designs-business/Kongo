@@ -9137,10 +9137,16 @@ Antworte nur mit den 3 Fokusaufgaben, eine pro Zeile, ohne Nummerierung und ohne
         const C = window.AudioContext || window.webkitAudioContext; if(!C) return;
         if(!ctx || ctx.state === 'closed') ctx = new C();
         if(ctx.state !== 'running') ctx.resume().catch(()=>{});
-        const t0 = ctx.currentTime + left() / 1000, notes = st.phase === 'work' ? [784, 988, 1175, 1568] : [1175, 988, 784];
-        notes.forEach((f, i)=>{ const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * 0.28;
-          o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 1); nodes.push(o); });
+        // Gleicher lauter Alarm wie der Pausen-Timer im Training (Klang, Lautstärke, Wiederholungen aus den Ton-Einstellungen)
+        const sec = left() / 1000, t0 = ctx.currentTime + sec, R = bodySnd.rest, vol = bodySnd.laut;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.1;
+        comp.connect(ctx.destination);
+        if(R.countdown) [3, 2, 1].forEach(x=>{ if(sec > x + 0.5){ const o = ctx.createOscillator(), g = ctx.createGain(), at = t0 - x;
+          o.type = 'square'; o.frequency.value = 1760; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.9 * vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.1);
+          o.connect(g); g.connect(comp); o.start(at); o.stop(at + 0.15); nodes.push(o); } });
+        const gap = { gong:2.2, glocke:1.5 }[R.klang] || 1, n = Math.max(2, R.wdh || 1);
+        for(let w = 0; w < n; w++) kgPlay(ctx, comp, t0 + w * gap, R.klang, vol, nodes);
       }catch(e){}
     }
     function disarmSound(){ nodes.forEach(o=>{ try{ o.stop(); }catch(e){} }); nodes = []; }
