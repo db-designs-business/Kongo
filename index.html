@@ -2038,6 +2038,18 @@
 .tg-prow input{ flex:1; min-width:0; margin:0; }
 .tg-prow button{ flex:0 0 40px; height:auto; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); font-size:16px; cursor:pointer; padding:0; }
 .tg-pitem textarea{ margin:6px 0 0; min-height:58px; font-size:14px; line-height:1.45; resize:none; overflow:hidden; }
+.tg-eart{ flex-wrap:wrap; }
+.tg-eart .tg-ez{ flex:1 0 100%; }
+.iv-presets{ margin-bottom:16px; }
+.iv-pre-list{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+.iv-pre-list::-webkit-scrollbar{ display:none; }
+.iv-pre{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:54px; padding:8px 14px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink); cursor:pointer; text-align:left; transition:background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out); }
+.iv-pre b{ font-size:15px; }
+.iv-pre span{ font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+.iv-pre.on{ border-color:var(--forest); background:rgba(34,227,211,.1); }
+.iv-pre-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.iv-pre-actions button{ min-height:40px; padding:0 14px; font-size:13.5px; }
+.iv-pre-del{ color:var(--ink-soft); margin-left:auto; }
 .tg-quick{ display:flex; gap:6px; border-top:1px solid rgba(255,255,255,.05); padding:8px 0 4px; }
 .tg-quick input{ flex:1; min-width:0; margin:0; background:transparent; border:0; padding:8px 0 8px 36px; font-size:15px; color:var(--ink); box-shadow:none; }
 .tg-quick input::placeholder{ color:var(--ink-soft); opacity:.7; }
@@ -13123,7 +13135,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     while(full(d) && n < 999){ n++; d = shiftDay(d, -1); }
     return n;
   }
-  function tgOpen(){ tg.day = todayStr(); tgRender(); tgLoad().then(tgRender); }
+  function tgOpen(){ tg.day = todayStr(); tgRender(); tgLoad().then(tgRender); if(!tgTargets) tgTargetsLoad().then(tgRender); }
   function tgRender(){
     const el = document.getElementById('tgRoot'); if(!el) return;
     if(!tg.blocks){ el.innerHTML = '<div class="loading">Lade ...</div>'; return; }
@@ -13146,10 +13158,10 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
             <div class="tg-time">${tgSpan(b)}${b === cur ? `<em>${tgMin(b.von) > new Date().getHours() * 60 + new Date().getMinutes() ? 'Als Nächstes' : 'Jetzt'}</em>` : ''}</div>
             <div class="tg-name"><b>${escapeHtml(b.name)}</b><span>${b.items.length ? n + '/' + b.items.length : ''}${mins ? ' · ' + mins + ' Min.' : ''}</span><button type="button" class="tg-edit" data-edit="${b.id}" aria-label="Block bearbeiten">✎</button></div>
           </header>
-          <div class="tg-items">${b.items.map(i=>{ const lk = tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
+          <div class="tg-items">${b.items.map(i=>{ const lk = i.art === 'link' && i.ziel ? [null, '__ziel', 'Öffnen'] : tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
             return `<div class="tg-item${on ? ' on' : ''}" data-i="${i.id}">
               <button type="button" class="tg-check" role="checkbox" aria-checked="${on}" aria-label="${escapeHtml(i.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}${i.art === 'pool' ? `<small class="tg-kind">🎲 Zufällige Übung${(i.pool || []).length ? ' · ' + i.pool.length : ''}</small>` : i.art === 'worksheets' ? '<small class="tg-kind">🎲 Zufälliges Worksheet</small>' : ''}</span>
+              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}${i.art === 'pool' ? `<small class="tg-kind">🎲 Zufällige Übung${(i.pool || []).length ? ' · ' + i.pool.length : ''}</small>` : i.art === 'worksheets' ? '<small class="tg-kind">🎲 Zufälliges Worksheet</small>' : i.art === 'link' && i.ziel ? `<small class="tg-kind">↗ ${escapeHtml(((tgTargets || []).find(x=>x[0] === i.ziel) || [0, 'Öffnet einen Bereich'])[1].replace(/^Bereich: /, ''))}</small>` : ''}</span>
               ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
               ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
             </div>`; }).join('') }</div>
@@ -13187,9 +13199,9 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
       const id = row.dataset.i;
       const flip = ()=>{ tgToggle(id); tgPatch(row); };
       row.querySelector('.tg-check').onclick = flip;
-      row.querySelector('.tg-text').onclick = ()=>{ const it = tgItem(id); it && it.art && it.art !== 'check' ? tgDraw(id) : flip(); };
+      row.querySelector('.tg-text').onclick = ()=>{ const it = tgItem(id); it && it.art === 'link' ? tgGo(it.ziel) : it && it.art && it.art !== 'check' ? tgDraw(id) : flip(); };
     });
-    el.querySelectorAll('.tg-go').forEach(b=>b.onclick = ()=>{ b.dataset.go === '__pomo' ? (window.kgPomoOpen && window.kgPomoOpen()) : switchTab(b.dataset.go); });
+    el.querySelectorAll('.tg-go').forEach(b=>b.onclick = ()=>{ if(b.dataset.go === '__ziel') return tgGo((tgItem(b.closest('.tg-item').dataset.i) || {}).ziel); b.dataset.go === '__pomo' ? (window.kgPomoOpen && window.kgPomoOpen()) : switchTab(b.dataset.go); });
     el.querySelectorAll('.tg-tmr').forEach(b=>b.onclick = ()=>tgTimer(b.dataset.t));
     renderHomeTag();
   }
@@ -13206,6 +13218,22 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     const lb = document.querySelector('#tgRoot .tg-prog span'); if(lb) lb.textContent = ok + ' von ' + all + ' erledigt';
     if(on){ try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} }
     renderHomeTag();
+  }
+  // Ziele zum Verlinken: alle Bereiche aus dem Menü + Pomodoro + Trainingspläne + gespeicherte Intervall-Workouts
+  let tgTargets = null;
+  async function tgTargetsLoad(){
+    const out = [['sprechuebung', 'Sprechübung'], ['sprechen', 'Sprechtraining (KI-Logopäde)'], ['lesen', 'Lesen'], ['affirmationen', 'Affirmationen'], ['work', 'The Work'], ['worksheets', 'Worksheets'], ['satzergaenzung', 'Satzergänzung'], ['wutjournal', 'Wut-Journal'], ['reflexion', 'Reflexion'], ['koerper', 'Body'], ['aufgaben', 'Aufgaben'], ['kalender', 'Kalender'], ['ziele', 'Ziele'], ['upwork', 'Upwork'], ['crm', 'CRM'], ['nachrichten', 'Nachrichten'], ['reisen', 'Reisen'], ['fortschritt', 'Fortschritt']].filter(x=>panels[x[0]]).map(x=>['tab:' + x[0], 'Bereich: ' + x[1]]);
+    out.push(['pomo', 'Pomodoro-Timer'], ['cardio', 'Body: Cardio & Dehnen']);
+    try{ if(window.kgLinkTargets) (await window.kgLinkTargets()).forEach(x=>out.push(x)); }catch(e){}
+    return tgTargets = out;
+  }
+  function tgGo(z){
+    if(!z) return;
+    if(z === 'pomo') return window.kgPomoOpen && window.kgPomoOpen();
+    if(z === 'cardio'){ switchTab('koerper'); return window.kgOpenIvPreset && window.kgOpenIvPreset(''); }
+    if(z.startsWith('tab:')) return switchTab(z.slice(4));
+    if(z.startsWith('iv:')){ switchTab('koerper'); return window.kgOpenIvPreset(z.slice(3)); }
+    if(z.startsWith('plan:')){ switchTab('koerper'); return window.kgStartPlan(z.slice(5)); }
   }
   const tgItem = id=>{ let r = null; (tg.blocks || []).forEach(b=>b.items.forEach(i=>{ if(i.id === id) r = i; })); return r; };
   const tgBlockOf = id=>(tg.blocks || []).find(b=>b.items.some(i=>i.id === id));
@@ -13306,6 +13334,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
   }
   function tgEdit(b){
     const d = b ? { name:b.name, von:b.von, bis:b.bis, tage:b.tage.slice(), push:b.push, items:b.items.map(i=>({ ...i, pool:(i.pool || []).map(x=>({ ...x })) })) } : { name:'', von:'', bis:'', tage:[0, 1, 2, 3, 4, 5, 6], push:true, items:[] };
+    if(!tgTargets) tgTargetsLoad().then(()=>{ if(ernModalCard().querySelector('#tgESave')){ const c = ernModalCard(); if(c.querySelector('.tg-ez')){ /* Ziel-Liste nachladen */ c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; if(i){ i.text = r.querySelector('.tg-et').value.trim(); i.note = r.querySelector('.tg-en').value.trim(); } }); draw(); } } });
     const draw = ()=>{
       openErnModal(`<div class="modal-title">${b ? 'Block bearbeiten' : 'Neuer Block'}</div>
         <input type="text" id="tgEName" placeholder="Name, z. B. Morgenroutine" value="${escapeHtml(d.name)}" maxlength="60">
@@ -13314,13 +13343,13 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         <label class="set-toggle" style="padding:10px 0 4px;"><span><b>Erinnern zum Start</b><small>Push aufs Handy, wenn der Block beginnt</small></span><input type="checkbox" role="switch" id="tgEPush" ${d.push ? 'checked' : ''}><i></i></label>
         <div class="step-label" style="margin-top:12px;">Punkte</div>
         <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button><textarea class="tg-en" rows="1" placeholder="Beschreibung (optional)" maxlength="600">${escapeHtml(i.note || '')}</textarea>
-          <div class="tg-eart"><select class="tg-ea" aria-label="Beim Antippen"><option value="check"${!i.art || i.art === 'check' ? ' selected' : ''}>Antippen: abhaken</option><option value="pool"${i.art === 'pool' ? ' selected' : ''}>Antippen: zufällige Übung</option><option value="worksheets"${i.art === 'worksheets' ? ' selected' : ''}>Antippen: zufälliges Worksheet</option></select>${i.art === 'pool' ? `<button type="button" data-pool>Übungen (${(i.pool || []).length})</button>` : ''}</div></div>`).join('')}</div>
+          <div class="tg-eart"><select class="tg-ea" aria-label="Beim Antippen"><option value="check"${!i.art || i.art === 'check' ? ' selected' : ''}>Antippen: abhaken</option><option value="pool"${i.art === 'pool' ? ' selected' : ''}>Antippen: zufällige Übung</option><option value="worksheets"${i.art === 'worksheets' ? ' selected' : ''}>Antippen: zufälliges Worksheet</option><option value="link"${i.art === 'link' ? ' selected' : ''}>Antippen: Bereich öffnen</option></select>${i.art === 'link' ? `<select class="tg-ez" aria-label="Ziel"><option value="">Ziel wählen …</option>${(tgTargets || []).map(x=>`<option value="${escapeHtml(x[0])}"${i.ziel === x[0] ? ' selected' : ''}>${escapeHtml(x[1])}</option>`).join('')}</select>` : ''}${i.art === 'pool' ? `<button type="button" data-pool>Übungen (${(i.pool || []).length})</button>` : ''}</div></div>`).join('')}</div>
         <div class="tg-eitem tg-enew"><input type="text" id="tgNT" placeholder="Neuer Punkt, z. B. Lesen" maxlength="80" enterkeyhint="done"><input type="number" id="tgNM" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" id="tgNAdd" aria-label="Punkt hinzufügen">+</button></div>
         <div class="nav-row" style="margin-top:16px;">${b ? '<button type="button" class="entry-delete" id="tgEDel" style="margin:0;">Block löschen</button>' : '<span></span>'}<button type="button" class="primary" id="tgESave">Speichern</button></div>
         <div class="save-status" id="tgESt"></div>`);
       const c = ernModalCard(), st = c.querySelector('#tgESt');
       const sync = ()=>{ d.name = c.querySelector('#tgEName').value.trim(); d.von = c.querySelector('#tgEVon').value; d.bis = c.querySelector('#tgEBis').value; d.push = c.querySelector('#tgEPush').checked;
-        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); i.art = r.querySelector('.tg-ea').value; }); };
+        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); i.art = r.querySelector('.tg-ea').value; const z = r.querySelector('.tg-ez'); if(z) i.ziel = z.value; }); };
       c.querySelectorAll('.tg-ea').forEach(x=>x.onchange = ()=>{ sync(); draw(); });
       c.querySelectorAll('[data-pool]').forEach(x=>x.onclick = ()=>{ sync(); tgPoolEdit(d.items[+x.closest('.tg-eitem').dataset.k], draw); });
       c.querySelectorAll('.tg-en').forEach(t=>{ const fit = ()=>{ t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; }; t.oninput = fit; fit(); });
@@ -15412,6 +15441,36 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
   let ivCfg = (()=>{ try{ const s = JSON.parse(localStorage.getItem('kongrow_iv_cfg') || 'null'); if(s) return { cardio:Object.assign({}, IV_DEFAULT.cardio, s.cardio), dehnen:Object.assign({}, IV_DEFAULT.dehnen, s.dehnen), toene:Object.assign({}, IV_DEFAULT.toene, s.toene), modus:s.modus || 'cardio' }; }catch(e){} return JSON.parse(JSON.stringify(Object.assign({ modus:'cardio' }, IV_DEFAULT))); })();
   const ivSaveCfg = ()=>{ try{ localStorage.setItem('kongrow_iv_cfg', JSON.stringify(ivCfg)); }catch(e){} };
   let iv = null;   // laufender Timer
+  // Gespeicherte Intervall-Workouts (z. B. "Tabata"): Name + alle Einstellungen, auf dem Server
+  const TABLE_IV_PRESETS = 'tblKgIvPresets001';
+  let ivPresets = null;
+  async function ivPresetsLoad(force){
+    if(ivPresets && !force) return ivPresets;
+    try{ const r = await airtableList(TABLE_IV_PRESETS, ROUTINEN_BASE_ID); ivPresets = r.map(x=>{ let cfg = {}; try{ cfg = JSON.parse((x.fields || {})['Cfg'] || '{}'); }catch(e){} return { id:x.id, name:(x.fields || {})['Name'] || 'Workout', cfg }; }).sort((a, b)=>a.name.localeCompare(b.name)); }
+    catch(e){ ivPresets = ivPresets || []; }
+    return ivPresets;
+  }
+  const ivCfgKeys = ['uebungen', 'arbeit', 'pauseUe', 'runden', 'pauseRunde', 'durchgaenge', 'pauseDurchgang', 'vorlauf', 'namen'];
+  const ivPick = c=>{ const o = {}; ivCfgKeys.forEach(k=>o[k] = c[k]); return o; };
+  function ivPresetApply(pr){ Object.assign(ivCfg.cardio, IV_DEFAULT.cardio, pr.cfg); ivCfg.preset = pr.id; ivSaveCfg(); }
+  const ivPresetLine = c=>c.uebungen + ' × ' + c.runden + (c.durchgaenge > 1 ? ' × ' + c.durchgaenge : '') + ' · ' + ivFmt(c.arbeit) + ' / ' + ivFmt(c.pauseUe);
+  window.kgOpenIvPreset = async id=>{
+    const list = await ivPresetsLoad(); const pr = list.find(x=>x.id === id);
+    if(pr && !iv) ivPresetApply(pr);
+    openCardio('intervall');
+    if(!pr) kgUndoToast('Dieses Workout gibt es nicht mehr.');
+  };
+  window.kgStartPlan = async id=>{
+    for(let i = 0; i < 25 && !plaeneCache.some(p=>p.id === id); i++) await new Promise(r=>setTimeout(r, 200));
+    const pl = plaeneCache.find(p=>p.id === id);
+    if(pl) startWorkout(pl); else kgUndoToast('Diesen Trainingsplan gibt es nicht mehr.');
+  };
+  window.kgLinkTargets = async ()=>{
+    const out = [];
+    try{ if(!plaeneCache.length) await airtableList(TABLE_PLAENE, ROUTINEN_BASE_ID).then(r=>r.forEach(x=>out.push(['plan:' + x.id, 'Training starten: ' + ((x.fields || {})['Name'] || 'Plan')]))); else plaeneCache.forEach(p=>out.push(['plan:' + p.id, 'Training starten: ' + p.name])); }catch(e){}
+    (await ivPresetsLoad()).forEach(p=>out.push(['iv:' + p.id, 'Intervall-Workout: ' + p.name]));
+    return out;
+  };
   // Übersprungen: gemerkt wird das Krafttraining, nach dem Cardio ausgelassen wurde
   const cardioSkipGet = ()=>{ try{ return localStorage.getItem('kongrow_cardio_skip') || ''; }catch(e){ return ''; } };
   const cardioSkipSet = v=>{ try{ v ? localStorage.setItem('kongrow_cardio_skip', v) : localStorage.removeItem('kongrow_cardio_skip'); }catch(e){} };
@@ -15648,7 +15707,19 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     const c = ivCfg.cardio;
     const step = (k, label, unit, min, max, st)=>`<div class="iv-row"><span>${label}</span><div class="iv-step"><button type="button" data-k="${k}" data-d="-${st}">−</button><b data-v="${k}">${unit === 's' ? ivFmt(c[k]) : c[k]}</b><button type="button" data-k="${k}" data-d="${st}">+</button></div></div>`;
     const tog = (k, l, sub)=>`<label class="set-toggle"><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" role="switch" data-t="${k}" ${T[k] ? 'checked' : ''}><i></i></label>`;
+    const cur = (ivPresets || []).find(x=>x.id === ivCfg.preset);
+    const dirty = cur && JSON.stringify(ivPick(Object.assign({}, IV_DEFAULT.cardio, cur.cfg))) !== JSON.stringify(ivPick(c));
+    if(!ivPresets) ivPresetsLoad().then(()=>{ if(document.querySelector('#ivOverlay .iv-body .iv-pane') === body && !iv && (ivCfg.tab || 'intervall') === 'intervall') ivSetupView(); });
     body.innerHTML = `
+      <div class="iv-presets">
+        <div class="step-label" style="margin:0 0 8px;">Meine Workouts</div>
+        <div class="iv-pre-list">${(ivPresets || []).map(x=>`<button type="button" class="iv-pre ${cur && cur.id === x.id ? 'on' : ''}" data-pre="${x.id}"><b>${escapeHtml(x.name)}</b><span>${ivPresetLine(Object.assign({}, IV_DEFAULT.cardio, x.cfg))}</span></button>`).join('') || `<div class="hint" style="margin:0;">${ivPresets ? 'Noch keins gespeichert. Stell unten alles ein und tippe auf „Als Workout speichern“.' : 'Lade ...'}</div>`}</div>
+        <div class="iv-pre-actions">
+          ${cur && dirty ? `<button type="button" class="ghost" id="ivPreUpd">„${escapeHtml(cur.name)}“ aktualisieren</button>` : ''}
+          <button type="button" class="ghost" id="ivPreNew">+ Als Workout speichern</button>
+          ${cur ? '<button type="button" class="ghost iv-pre-del" id="ivPreDel" aria-label="Workout löschen">Löschen</button>' : ''}
+        </div>
+      </div>
       <div class="card iv-card">
         ${step('uebungen', 'Übungen pro Runde', '', 1, 30, 1)}
         ${step('arbeit', 'Dauer pro Übung', 's', 5, 600, 5)}
@@ -15670,7 +15741,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     let hold = null;
     body.querySelectorAll('.iv-step button').forEach(b=>{
       const bump = ()=>{ const k = b.dataset.k, [lo, hi] = lim[k]; const was = c[k]; c[k] = Math.min(hi, Math.max(lo, c[k] + +b.dataset.d)); if(c[k] === was) return;
-        ivSaveCfg(); if(k === 'durchgaenge' && (was === 1 || c[k] === 1)) return ivSetupView();
+        ivSaveCfg(); if((k === 'durchgaenge' && (was === 1 || c[k] === 1)) || (cur && !body.querySelector('#ivPreUpd'))) return ivSetupView();
         body.querySelector('[data-v="' + k + '"]').textContent = /arbeit|pause|vorlauf/.test(k) ? ivFmt(c[k]) : c[k]; body.querySelector('#ivTotal').textContent = ivFmt(ivTotal(c)); };
       b.onclick = bump;
       b.onpointerdown = ()=>{ clearInterval(hold); const t0 = setTimeout(()=>{ hold = setInterval(bump, 90); }, 450); b.onpointerup = b.onpointerleave = ()=>{ clearTimeout(t0); clearInterval(hold); }; };
@@ -15678,6 +15749,22 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     body.querySelector('#ivNames').oninput = e=>{ c.namen = e.target.value; ivSaveCfg(); };
     body.querySelector('#ivSnd').onclick = ()=>{ openBodySettings(); document.querySelector('#bodySetOverlay .bs-close').addEventListener('click', ()=>{ if(!iv) ivTabs(); }, { once:true }); };
     body.querySelector('#ivStart').onclick = ivStart;
+    body.querySelectorAll('[data-pre]').forEach(b=>b.onclick = ()=>{ const pr = ivPresets.find(x=>x.id === b.dataset.pre); if(!pr) return; if(cur && cur.id === pr.id && !dirty){ ivCfg.preset = ''; ivSaveCfg(); } else ivPresetApply(pr); ivSetupView(); });
+    const upd = body.querySelector('#ivPreUpd');
+    if(upd) upd.onclick = async ()=>{ try{ await airtableFetch(TABLE_IV_PRESETS + '/' + cur.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Cfg':JSON.stringify(ivPick(c)) } }) }, ROUTINEN_BASE_ID); cur.cfg = ivPick(c); cacheDrop(TABLE_IV_PRESETS, ROUTINEN_BASE_ID); kgUndoToast('„' + cur.name + '“ aktualisiert ✓'); ivSetupView(); }catch(e){ kgUndoToast('Speichern fehlgeschlagen.'); } };
+    body.querySelector('#ivPreNew').onclick = ()=>{
+      openErnModal(`<div class="modal-title">Workout speichern</div><div class="hint">${ivPresetLine(c)} · ${ivFmt(ivTotal(c))} Min</div>
+        <input type="text" id="ivPreName" placeholder="Name, z. B. Tabata" maxlength="40" enterkeyhint="done" style="margin-top:10px;">
+        <div class="nav-row" style="margin-top:14px;justify-content:flex-end;"><button type="button" class="primary" id="ivPreSave">Speichern</button></div><div class="save-status" id="ivPreSt"></div>`);
+      const m = ernModalCard(), inp = m.querySelector('#ivPreName'); setTimeout(()=>inp.focus(), 50);
+      const save = async ()=>{ const name = inp.value.trim(); if(!name){ m.querySelector('#ivPreSt').textContent = 'Bitte einen Namen eingeben.'; return; }
+        try{ const id = await airtableCreate(TABLE_IV_PRESETS, { 'Name':name, 'Cfg':JSON.stringify(ivPick(c)) }, ROUTINEN_BASE_ID); ivPresets.push({ id, name, cfg:ivPick(c) }); ivPresets.sort((a, b)=>a.name.localeCompare(b.name)); ivCfg.preset = id; ivSaveCfg(); cacheDrop(TABLE_IV_PRESETS, ROUTINEN_BASE_ID); closeErnModal(); kgUndoToast('„' + name + '“ gespeichert ✓'); ivSetupView(); }
+        catch(e){ m.querySelector('#ivPreSt').textContent = 'Speichern fehlgeschlagen.'; } };
+      m.querySelector('#ivPreSave').onclick = save; inp.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); save(); } };
+    };
+    const del = body.querySelector('#ivPreDel');
+    if(del) del.onclick = ()=>{ const i = ivPresets.indexOf(cur);
+      kgDeferDelete('„' + cur.name + '“ gelöscht', ()=>{ ivPresets.splice(i, 1); ivCfg.preset = ''; ivSaveCfg(); ivSetupView(); }, ()=>{ ivPresets.splice(i, 0, cur); ivCfg.preset = cur.id; ivSaveCfg(); ivSetupView(); }, ()=>airtableDelete(TABLE_IV_PRESETS, cur.id, ROUTINEN_BASE_ID).then(()=>cacheDrop(TABLE_IV_PRESETS, ROUTINEN_BASE_ID))); };
   }
   function ivStart(opt){
     let m = 'intervall', c = ivCfg.cardio, P, titel = 'Intervalle';
