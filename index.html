@@ -5367,7 +5367,7 @@
     freitext: "",
     stimmung: ""
   };
-  const EVENING_STEPS = ['abschluss','erfolge','schwierig','dankbarkeit','morgen','stimmung','freitext'];
+  const EVENING_STEPS = ['stimmung','abschluss','erfolge','schwierig','dankbarkeit','morgen','freitext'];
   // Mood Grid: eine Stimmung pro Tag, über das Jahr als Raster
   const MOODS = [['5', 'Glücklich', '#facc15'], ['4', 'Gut', '#34d399'], ['3', 'Neutral', '#60a5fa'], ['2', 'Schlecht', '#fb923c'], ['1', 'Sehr schlecht', '#f87171']];
   const moodOf = k=>MOODS.find(m=>m[0] === String(k));
@@ -5483,7 +5483,7 @@
     }
     if(key === 'freitext') document.getElementById('freitextInput').addEventListener('input', e=>{ eveningData.freitext = e.target.value; });
 
-    document.getElementById('eveningBackBtn').onclick = ()=>{ eveningStepIndex--; renderEveningStep(); };
+    document.getElementById('eveningBackBtn').onclick = ()=>{ eveningStepIndex--; if(EVENING_STEPS[eveningStepIndex] === 'abschluss' && dayStr(getReflectionDate()) !== todayStr()) eveningStepIndex--; renderEveningStep(); };
     document.getElementById('eveningNextBtn').onclick = ()=>{
       if(eveningStepIndex < total-1){ eveningStepIndex++; renderEveningStep(); return; }
       const btn = document.getElementById('eveningNextBtn');
