@@ -2025,6 +2025,19 @@
 .tg-item.on .tg-note{ opacity:.6; }
 .tg-eitem .tg-en{ grid-column:1 / -1; margin:0; min-height:40px; padding:9px 12px; font-size:14px; line-height:1.4; resize:none; overflow:hidden; }
 .tg-eitems .tg-eitem{ padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.05); }
+.tg-kind{ display:block; margin-top:3px; font-size:12px; color:var(--forest); opacity:.85; text-decoration:none; }
+.tg-eart{ grid-column:1 / -1; display:flex; gap:6px; }
+.tg-eart select{ flex:1; min-width:0; margin:0; height:40px; padding:0 10px; font-size:14px; }
+.tg-eitem .tg-eart button{ flex:0 0 auto; padding:0 12px; font-size:13.5px; font-weight:700; border-color:rgba(34,227,211,.5); color:var(--forest); }
+.tg-draw-text{ margin-top:12px; font-size:15.5px; line-height:1.55; white-space:pre-line; color:var(--ink); max-height:52vh; overflow:auto; }
+.tg-draw-actions{ display:flex; gap:8px; margin-top:18px; }
+.tg-draw-actions button{ flex:1; min-height:48px; padding:0 10px; }
+.tg-draw-edit{ display:block; width:100%; margin-top:12px; border:0; background:transparent; color:var(--ink-soft); font-size:13px; padding:10px; cursor:pointer; }
+.tg-pitem{ margin-top:10px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.05); }
+.tg-prow{ display:flex; gap:6px; }
+.tg-prow input{ flex:1; min-width:0; margin:0; }
+.tg-prow button{ flex:0 0 40px; height:auto; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink-soft); font-size:16px; cursor:pointer; padding:0; }
+.tg-pitem textarea{ margin:6px 0 0; min-height:58px; font-size:14px; line-height:1.45; resize:none; overflow:hidden; }
 .tg-quick{ display:flex; gap:6px; border-top:1px solid rgba(255,255,255,.05); padding:8px 0 4px; }
 .tg-quick input{ flex:1; min-width:0; margin:0; background:transparent; border:0; padding:8px 0 8px 36px; font-size:15px; color:var(--ink); box-shadow:none; }
 .tg-quick input::placeholder{ color:var(--ink-soft); opacity:.7; }
@@ -13136,7 +13149,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
           <div class="tg-items">${b.items.map(i=>{ const lk = tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
             return `<div class="tg-item${on ? ' on' : ''}" data-i="${i.id}">
               <button type="button" class="tg-check" role="checkbox" aria-checked="${on}" aria-label="${escapeHtml(i.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}</span>
+              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}${i.art === 'pool' ? `<small class="tg-kind">🎲 Zufällige Übung${(i.pool || []).length ? ' · ' + i.pool.length : ''}</small>` : i.art === 'worksheets' ? '<small class="tg-kind">🎲 Zufälliges Worksheet</small>' : ''}</span>
               ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
               ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
             </div>`; }).join('') }</div>
@@ -13174,7 +13187,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
       const id = row.dataset.i;
       const flip = ()=>{ tgToggle(id); tgPatch(row); };
       row.querySelector('.tg-check').onclick = flip;
-      row.querySelector('.tg-text').onclick = flip;
+      row.querySelector('.tg-text').onclick = ()=>{ const it = tgItem(id); it && it.art && it.art !== 'check' ? tgDraw(id) : flip(); };
     });
     el.querySelectorAll('.tg-go').forEach(b=>b.onclick = ()=>{ b.dataset.go === '__pomo' ? (window.kgPomoOpen && window.kgPomoOpen()) : switchTab(b.dataset.go); });
     el.querySelectorAll('.tg-tmr').forEach(b=>b.onclick = ()=>tgTimer(b.dataset.t));
@@ -13193,6 +13206,71 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     const lb = document.querySelector('#tgRoot .tg-prog span'); if(lb) lb.textContent = ok + ' von ' + all + ' erledigt';
     if(on){ try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} }
     renderHomeTag();
+  }
+  const tgItem = id=>{ let r = null; (tg.blocks || []).forEach(b=>b.items.forEach(i=>{ if(i.id === id) r = i; })); return r; };
+  const tgBlockOf = id=>(tg.blocks || []).find(b=>b.items.some(i=>i.id === id));
+  async function tgSaveItems(b){ await airtableFetch(TABLE_TAG + '/' + b.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Items':JSON.stringify(b.items) } }) }, ROUTINEN_BASE_ID); cacheDrop(TABLE_TAG, ROUTINEN_BASE_ID); }
+  // Zufällig ziehen, ohne Wiederholung, bis alle einmal dran waren ("Beutel" pro Punkt, bleibt auf dem Gerät gespeichert)
+  function tgBagNext(itemId, ids){
+    const key = 'kg_tg_bag:' + itemId; let st = {};
+    try{ st = JSON.parse(localStorage.getItem(key) || '{}'); }catch(e){}
+    let bag = (st.bag || []).filter(x=>ids.includes(x));
+    if(!bag.length){ bag = ids.filter(x=>ids.length < 2 || x !== st.last); }
+    const pick = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
+    try{ localStorage.setItem(key, JSON.stringify({ bag, last:pick })); }catch(e){}
+    return pick;
+  }
+  async function tgDraw(itemId){
+    const it = tgItem(itemId); if(!it) return;
+    openErnModal(`<div class="step-label">${escapeHtml(it.text)}</div><div class="loading">Ziehe ...</div>`);
+    let list = [];
+    if(it.art === 'worksheets'){
+      try{ const r = await airtableList(TABLE_WORKSHEETS, WORKSHEETS_BASE_ID); list = r.map(x=>({ id:x.id, titel:(x.fields || {})['Titel'] || 'Worksheet', text:(x.fields || {})['Inhalt'] || '', md:true })); }catch(e){}
+    } else list = (it.pool || []).map(x=>({ ...x }));
+    const show = ()=>{
+      if(!tgItem(itemId)) return closeErnModal();
+      if(!list.length){
+        openErnModal(`<div class="step-label">${escapeHtml(it.text)}</div><div class="empty" style="margin:14px 0;">${it.art === 'worksheets' ? 'Du hast noch keine Worksheets gespeichert.' : 'Noch keine Übungen angelegt.'}</div>
+          <button type="button" class="primary" id="tgDAdd" style="width:100%;">${it.art === 'worksheets' ? 'Zu den Worksheets' : 'Übungen anlegen'}</button>`);
+        ernModalCard().querySelector('#tgDAdd').onclick = ()=>{ if(it.art === 'worksheets'){ closeErnModal(); switchTab('worksheets'); } else tgPoolEdit(it, ()=>{ const b = tgBlockOf(itemId); if(b) tgSaveItems(b).catch(()=>kgUndoToast('Konnte nicht gespeichert werden.')); tgRender(); tgDraw(itemId); }); };
+        return;
+      }
+      const pid = tgBagNext(itemId, list.map(y=>y.id)), x = list.find(y=>y.id === pid) || list[0], on = tgDone().has(itemId);
+      openErnModal(`<div class="step-label">${escapeHtml(it.text)} · ${it.art === 'worksheets' ? 'Worksheet' : 'Übung'} für jetzt</div>
+        <div class="question" style="font-size:20px;margin-top:6px;">${escapeHtml(x.titel || 'Übung')}</div>
+        ${x.text ? `<div class="tg-draw-text">${x.md ? renderSimpleMarkdown(x.text) : escapeHtml(x.text)}</div>` : ''}
+        <div class="tg-draw-actions">
+          ${list.length > 1 ? '<button type="button" class="ghost" id="tgDNext">🎲 Andere</button>' : ''}
+          ${it.min ? `<button type="button" class="ghost" id="tgDTimer">▶ ${it.min} Min.</button>` : ''}
+          <button type="button" class="primary" id="tgDDone">${on ? 'Schließen' : 'Erledigt'}</button>
+        </div>
+        ${it.art === 'pool' ? `<button type="button" class="tg-draw-edit" id="tgDEdit">Übungen bearbeiten (${list.length})</button>` : ''}`);
+      const c = ernModalCard();
+      const nx = c.querySelector('#tgDNext'); if(nx) nx.onclick = show;
+      const tm = c.querySelector('#tgDTimer'); if(tm) tm.onclick = ()=>{ closeErnModal(); if(!(tg.timer && tg.timer.id === itemId)) tgTimer(itemId); };
+      c.querySelector('#tgDDone').onclick = ()=>{ closeErnModal(); if(!on){ tgToggle(itemId, true); tgRender(); } };
+      const ed = c.querySelector('#tgDEdit'); if(ed) ed.onclick = ()=>tgPoolEdit(it, ()=>{ const b = tgBlockOf(itemId); if(b) tgSaveItems(b).catch(()=>kgUndoToast('Konnte nicht gespeichert werden.')); tgRender(); tgDraw(itemId); });
+    };
+    show();
+  }
+  // Übungen eines Punkts anlegen und bearbeiten; onDone läuft nach "Fertig"
+  function tgPoolEdit(it, onDone){
+    const pool = (it.pool || []).map(x=>({ ...x }));
+    const draw = focusLast=>{
+      openErnModal(`<div class="modal-title">Übungen: ${escapeHtml(it.text || 'Punkt')}</div>
+        <div class="hint" style="margin-bottom:6px;">Beim Antippen wird zufällig eine davon gezogen.</div>
+        <div class="tg-pool">${pool.map((x, k)=>`<div class="tg-pitem" data-k="${k}"><div class="tg-prow"><input type="text" class="tg-pt" value="${escapeHtml(x.titel || '')}" placeholder="Name der Übung" maxlength="100"><button type="button" data-rm aria-label="Entfernen">×</button></div><textarea class="tg-px" rows="2" placeholder="Anleitung (optional)" maxlength="3000">${escapeHtml(x.text || '')}</textarea></div>`).join('') || '<div class="empty" style="margin:10px 0;">Noch keine Übungen.</div>'}</div>
+        <button type="button" class="add-item-btn" id="tgPAdd" style="margin-top:10px;">+ Übung</button>
+        <div class="nav-row" style="margin-top:16px;justify-content:flex-end;"><button type="button" class="primary" id="tgPOk">Fertig</button></div>`);
+      const c = ernModalCard();
+      const sync = ()=>c.querySelectorAll('.tg-pitem').forEach(r=>{ const x = pool[+r.dataset.k]; x.titel = r.querySelector('.tg-pt').value.trim(); x.text = r.querySelector('.tg-px').value.trim(); });
+      c.querySelectorAll('.tg-px').forEach(t=>{ const fit = ()=>{ t.style.height = 'auto'; t.style.height = Math.max(58, t.scrollHeight + 2) + 'px'; }; t.oninput = fit; fit(); });
+      c.querySelectorAll('[data-rm]').forEach(x=>x.onclick = ()=>{ sync(); pool.splice(+x.closest('.tg-pitem').dataset.k, 1); draw(); });
+      c.querySelector('#tgPAdd').onclick = ()=>{ sync(); pool.push({ id:tgId(), titel:'', text:'' }); draw(true); };
+      c.querySelector('#tgPOk').onclick = ()=>{ sync(); it.pool = pool.filter(x=>x.titel || x.text).map(x=>({ ...x, titel:x.titel || x.text.split('\n')[0].slice(0, 60) })); onDone(); };
+      if(focusLast){ const all = c.querySelectorAll('.tg-pt'); const l = all[all.length - 1]; if(l){ l.focus(); l.scrollIntoView({ block:'center' }); } }
+    };
+    draw();
   }
   const tgHm = t=>{ const m = tgMin(t); return m == null ? '' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
   const tgSpan = b=>b.von ? tgHm(b.von) + (b.bis ? ' – ' + tgHm(b.bis) : '') + ' Uhr' : '';
@@ -13227,7 +13305,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     tgRender();
   }
   function tgEdit(b){
-    const d = b ? { name:b.name, von:b.von, bis:b.bis, tage:b.tage.slice(), push:b.push, items:b.items.map(i=>({ ...i })) } : { name:'', von:'', bis:'', tage:[0, 1, 2, 3, 4, 5, 6], push:true, items:[] };
+    const d = b ? { name:b.name, von:b.von, bis:b.bis, tage:b.tage.slice(), push:b.push, items:b.items.map(i=>({ ...i, pool:(i.pool || []).map(x=>({ ...x })) })) } : { name:'', von:'', bis:'', tage:[0, 1, 2, 3, 4, 5, 6], push:true, items:[] };
     const draw = ()=>{
       openErnModal(`<div class="modal-title">${b ? 'Block bearbeiten' : 'Neuer Block'}</div>
         <input type="text" id="tgEName" placeholder="Name, z. B. Morgenroutine" value="${escapeHtml(d.name)}" maxlength="60">
@@ -13235,13 +13313,16 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         <div class="tg-days">${TG_DAYS.map((n, i)=>`<button type="button" data-d="${i}" class="${d.tage.includes(i) ? 'on' : ''}">${n}</button>`).join('')}</div>
         <label class="set-toggle" style="padding:10px 0 4px;"><span><b>Erinnern zum Start</b><small>Push aufs Handy, wenn der Block beginnt</small></span><input type="checkbox" role="switch" id="tgEPush" ${d.push ? 'checked' : ''}><i></i></label>
         <div class="step-label" style="margin-top:12px;">Punkte</div>
-        <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button><textarea class="tg-en" rows="1" placeholder="Beschreibung (optional)" maxlength="600">${escapeHtml(i.note || '')}</textarea></div>`).join('')}</div>
+        <div class="tg-eitems">${d.items.map((i, k)=>`<div class="tg-eitem" data-k="${k}"><input type="text" class="tg-et" value="${escapeHtml(i.text)}" placeholder="Was?" maxlength="80"><input type="number" class="tg-em" value="${i.min || ''}" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" data-up aria-label="Nach oben" ${k ? '' : 'disabled'}>↑</button><button type="button" data-rm aria-label="Entfernen">×</button><textarea class="tg-en" rows="1" placeholder="Beschreibung (optional)" maxlength="600">${escapeHtml(i.note || '')}</textarea>
+          <div class="tg-eart"><select class="tg-ea" aria-label="Beim Antippen"><option value="check"${!i.art || i.art === 'check' ? ' selected' : ''}>Antippen: abhaken</option><option value="pool"${i.art === 'pool' ? ' selected' : ''}>Antippen: zufällige Übung</option><option value="worksheets"${i.art === 'worksheets' ? ' selected' : ''}>Antippen: zufälliges Worksheet</option></select>${i.art === 'pool' ? `<button type="button" data-pool>Übungen (${(i.pool || []).length})</button>` : ''}</div></div>`).join('')}</div>
         <div class="tg-eitem tg-enew"><input type="text" id="tgNT" placeholder="Neuer Punkt, z. B. Lesen" maxlength="80" enterkeyhint="done"><input type="number" id="tgNM" placeholder="Min." min="0" max="600" inputmode="numeric"><button type="button" id="tgNAdd" aria-label="Punkt hinzufügen">+</button></div>
         <div class="nav-row" style="margin-top:16px;">${b ? '<button type="button" class="entry-delete" id="tgEDel" style="margin:0;">Block löschen</button>' : '<span></span>'}<button type="button" class="primary" id="tgESave">Speichern</button></div>
         <div class="save-status" id="tgESt"></div>`);
       const c = ernModalCard(), st = c.querySelector('#tgESt');
       const sync = ()=>{ d.name = c.querySelector('#tgEName').value.trim(); d.von = c.querySelector('#tgEVon').value; d.bis = c.querySelector('#tgEBis').value; d.push = c.querySelector('#tgEPush').checked;
-        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); }); };
+        c.querySelectorAll('.tg-eitems .tg-eitem').forEach(r=>{ const i = d.items[+r.dataset.k]; i.text = r.querySelector('.tg-et').value.trim(); i.min = +r.querySelector('.tg-em').value || 0; i.note = r.querySelector('.tg-en').value.trim(); i.art = r.querySelector('.tg-ea').value; }); };
+      c.querySelectorAll('.tg-ea').forEach(x=>x.onchange = ()=>{ sync(); draw(); });
+      c.querySelectorAll('[data-pool]').forEach(x=>x.onclick = ()=>{ sync(); tgPoolEdit(d.items[+x.closest('.tg-eitem').dataset.k], draw); });
       c.querySelectorAll('.tg-en').forEach(t=>{ const fit = ()=>{ t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; }; t.oninput = fit; fit(); });
       const addNew = ()=>{ const t = c.querySelector('#tgNT').value.trim(); if(!t) return false; sync(); d.items.push({ id:tgId(), text:t, min:+c.querySelector('#tgNM').value || 0 }); return true; };
       c.querySelectorAll('.tg-days button').forEach(x=>x.onclick = ()=>{ const i = +x.dataset.d; d.tage = d.tage.includes(i) ? d.tage.filter(y=>y !== i) : d.tage.concat(i).sort(); x.classList.toggle('on'); });
