@@ -1685,6 +1685,13 @@
   .prop-kv span{ color:var(--ink-soft); flex-shrink:0; } .prop-kv b{ font-weight:600; text-align:right; overflow-wrap:anywhere; }
   .prop-mini{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; } .prop-mini button{ padding:0; background:none; border:0; color:var(--forest); font-size:12.5px; font-weight:600; } .prop-mini button:disabled{ color:var(--ink-soft); opacity:.6; }
   .prop-box{ padding:0 14px calc(14px + env(safe-area-inset-bottom)); } .prop-box:empty{ display:none; }
+  .prop-wish{ width:100%; box-sizing:border-box; margin-top:10px; padding:11px 12px; border-radius:12px; border:1px solid var(--line-soft); background:var(--paper); color:var(--ink); font:inherit; font-size:16px; line-height:1.45; resize:vertical; min-height:120px; }
+  .prop-wish:focus{ outline:none; border-color:var(--forest); }
+  .prop-acts{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .prop-acts button{ padding:10px 14px; border-radius:999px; background:none; border:1px solid var(--line-soft); color:var(--ink); font-size:13.5px; font-weight:600; }
+  .prop-acts .prop-send{ background:var(--forest); border-color:var(--forest); color:#04110F; }
+  .prop-hint{ margin-top:8px; font-size:12.5px; color:var(--ink-soft); } .prop-hint:empty{ display:none; }
+  #propStand{ display:contents; }
   .prop-note{ margin-bottom:10px; padding:10px 12px; border-radius:12px; border:1px solid var(--line-soft); font-size:13px; color:var(--ink-soft); } .prop-note.bad{ border-color:#E88; color:#E9A; }
   .prop-url{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; padding:10px 12px; border-radius:12px; border:1px solid rgba(34,227,211,.4); font-size:13px; }
   .prop-url span{ flex:1 1 100%; color:var(--ink); overflow-wrap:anywhere; user-select:all; }
@@ -14466,14 +14473,32 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     q('#propPub').textContent = p.state === 'live' ? (p.dirty ? 'Änderungen veröffentlichen' : 'Erneut veröffentlichen') : 'Veröffentlichen';
     q('#propPub').disabled = prop.busy;
     const ask = 'Proposal-Seite für ' + prop.d.name + ' anpassen';
-    q('#propLog').innerHTML = `<div class="prop-card"><div class="step-label" style="margin:0 0 6px;">Anpassen in Claude</div>
-        <div class="prop-txt">Schreib in Claude, was anders sein soll: Name, Video, Preis, Reviews, Projekte, Texte. Die Vorschau hier aktualisiert sich von selbst.</div>
-        <div class="prop-ask"><span>${escapeHtml(ask)}</span><button type="button" id="propAskCopy">Kopieren</button></div></div>
-      <div class="prop-card"><div class="step-label" style="margin:0 0 6px;">Stand</div>
+    const log = q('#propLog'), dKey = 'kgPropDraft_' + prop.d.id;
+    // Karte mit dem Textfeld nur einmal je Kunde bauen, damit beim automatischen Aktualisieren nichts Getipptes verloren geht
+    if(!log.querySelector('#propAskCard') || log.dataset.deal !== String(prop.d.id)){
+      log.dataset.deal = String(prop.d.id);
+      let draft = ''; try{ draft = localStorage.getItem(dKey) || ''; }catch(e){}
+      log.innerHTML = `<div class="prop-card" id="propAskCard"><div class="step-label" style="margin:0 0 6px;">Anpassen in Claude</div>
+        <div class="prop-txt">Schreib hier alles rein, was anders sein soll: Name, Video, Preis, Reviews, Projekte, Texte. Dann an Claude schicken. Die Vorschau aktualisiert sich von selbst.</div>
+        <textarea id="propWish" class="prop-wish" rows="7" placeholder="z. B.&#10;Preis 3200 $&#10;Video: https://www.loom.com/share/…&#10;Im Hero den Fokus auf Zahnarztpraxen legen"></textarea>
+        <div class="prop-acts"><button type="button" id="propSend" class="prop-send">An Claude schicken ↗</button><button type="button" id="propAskCopy">Alles kopieren</button><button type="button" id="propWishClear">Leeren</button></div>
+        <div class="prop-hint" id="propSendHint"></div></div><div id="propStand"></div>`;
+      const ta = log.querySelector('#propWish'); ta.value = draft;
+      const msg = ()=>{ const t = ta.value.trim(); return t ? ask + '\n\nÄnderungen:\n' + t : ask; };
+      const copy = async ()=>{ try{ await navigator.clipboard.writeText(msg()); return true; }catch(e){ return false; } };
+      ta.oninput = ()=>{ try{ localStorage.setItem(dKey, ta.value); }catch(e){} };
+      log.querySelector('#propAskCopy').onclick = async ()=>{ const b = log.querySelector('#propAskCopy'); const ok = await copy(); b.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren'; setTimeout(()=>{ b.textContent = 'Alles kopieren'; }, 2500); };
+      log.querySelector('#propSend').onclick = ()=>{
+        const m = msg(); copy();
+        window.open('https://claude.ai/new?q=' + encodeURIComponent(m), '_blank', 'noopener');
+        log.querySelector('#propSendHint').textContent = 'Claude öffnet sich mit deinem Text. Steht er dort nicht im Feld: einfügen, er liegt in der Zwischenablage.';
+      };
+      log.querySelector('#propWishClear').onclick = ()=>{ ta.value = ''; try{ localStorage.removeItem(dKey); }catch(e){} log.querySelector('#propSendHint').textContent = ''; ta.focus(); };
+    }
+    log.querySelector('#propStand').innerHTML = `<div class="prop-card"><div class="step-label" style="margin:0 0 6px;">Stand</div>
         <div class="prop-kv"><span>Seite</span><b>${escapeHtml(propStateLabel(p))}</b></div>
         ${propSummary(p.config).map(([k, v])=>`<div class="prop-kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(String(v))}</b></div>`).join('')}
         <div class="prop-mini"><button type="button" id="propUndo" ${p.canUndo ? '' : 'disabled'}>Letzte Änderung zurücknehmen</button><button type="button" id="propReset">Auf Startwerte zurücksetzen</button></div></div>`;
-    q('#propAskCopy').onclick = async ()=>{ const b = q('#propAskCopy'); try{ await navigator.clipboard.writeText(ask); b.textContent = 'Kopiert ✓'; }catch(e){ b.textContent = 'Bitte von Hand kopieren'; } };
     q('#propUndo').onclick = ()=>propAct('undo');
     q('#propReset').onclick = ()=>{ const b = q('#propReset'); if(b.dataset.sure) propAct('reset'); else { b.dataset.sure = '1'; b.textContent = 'Wirklich zurücksetzen?'; } };
     // Link-Zeile bzw. Hinweise
