@@ -156,7 +156,7 @@ switch ($action) {
 
   case 'outbid_status':
     // Für die abendliche Laptop-Aufgabe: wann lief der Abgleich zuletzt?
-    kg_json(['ok' => true, 'outbid' => kg_get($uid, 'outbid_sync'), 'proposals' => kg_get($uid, 'proposals_sync')]);
+    kg_json(['ok' => true, 'outbid' => kg_get($uid, 'outbid_sync'), 'proposals' => kg_get($uid, 'proposals_sync'), 'dry' => !empty($_GET['dry']) ? kg_get($uid, 'proposals_dry') : null]);
 
   case 'sheet_outbid':
     // „Boost Outbid“ von der Upwork-Seite (nur sichtbar im Browser) ins Sheet schreiben. {items:[{job_url, title, outbid}]}

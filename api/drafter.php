@@ -131,6 +131,7 @@ switch ($action) {
       $set($k['delay'], $delay($arrived ?: null, $created ?: null), empty($in['overwrite_delay']));
       $out['rows'][] = ['row' => $row, 'new' => $new, 'title' => mb_substr($title, 0, 60)];
     }
+    if (!empty($in['dry_run'])) { kg_set($uid, 'proposals_dry', ['ts' => time()] + $out + ['changes' => array_map(fn($w) => $w[0] . '=' . $w[1][0][0], $writes)]); }
     if (!empty($in['dry_run'])) kg_json(['ok' => true, 'dry_run' => true] + $out + ['cells' => count($writes), 'changes' => array_map(fn($w) => $w[0] . '=' . $w[1][0][0], $writes)]);
     if ($firstNew !== null) uw_sheet_copy_format($c, $firstNew - 1, $firstNew, $next - 1);   // Dropdowns wie in der Zeile darüber
     if ($writes && !uw_sheet_put($c, $writes)) kg_json(['error' => ['message' => 'Schreiben ins Sheet fehlgeschlagen']], 502);
