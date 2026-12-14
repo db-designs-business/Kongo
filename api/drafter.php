@@ -87,6 +87,9 @@ switch ($action) {
     };
     $writes = []; $out = ['updated' => 0, 'added' => 0, 'skipped' => 0, 'rows' => []];
     $next = null; $firstNew = null;
+    // Time Delay erst ab der ersten Zeile, in der schon ein Wert steht (davor wurde das nicht erfasst)
+    $delayFrom = PHP_INT_MAX;
+    if ($k['delay']) foreach ($vals as $i => $r) if ($i + 1 > $k['header_row'] && trim((string)($r[$ix($k['delay'])] ?? '')) !== '') { $delayFrom = $i + 1; break; }
     foreach ($list as $p) {
       $url = dr_s($p['job_url'] ?? '', 300); $jk = dr_key($url); $title = dr_s($p['title'] ?? '', 250);
       if (!$jk && $title === '') { $out['skipped']++; continue; }
@@ -128,7 +131,7 @@ switch ($action) {
       if (isset($p['viewed'])) $set($k['viewed'], $p['viewed'] ? 'Yes' : 'No', false, true);
       if (isset($p['messaged'])) $set($k['messaged'], $p['messaged'] ? 'Yes' : 'No', false, true);
       if (!empty($p['call'])) $set($k['call'], 'Yes', false);
-      $set($k['delay'], $delay($arrived ?: null, $created ?: null), empty($in['overwrite_delay']));
+      if ($new || $row >= $delayFrom) $set($k['delay'], $delay($arrived ?: null, $created ?: null), empty($in['overwrite_delay']));
       $out['rows'][] = ['row' => $row, 'new' => $new, 'title' => mb_substr($title, 0, 60)];
     }
     if (!empty($in['dry_run'])) { kg_set($uid, 'proposals_dry', ['ts' => time()] + $out + ['changes' => array_map(fn($w) => $w[0] . '=' . $w[1][0][0], $writes)]); }
