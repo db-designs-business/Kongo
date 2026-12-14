@@ -14926,6 +14926,8 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
   // Link als eigenes "Wort" finden (nicht als Teil eines längeren Links)
   function ujFindUrl(v, url){
     if(!url) return -1;
+    // der SEO-P.S. am Ende zählt nicht als Portfolio-Link
+    const ps = v.search(/(^|\n)\s*P\.S\./); if(ps !== -1) v = v.slice(0, ps);
     const urlCh = /[A-Za-z0-9\/\-_.~%?=&#+:@]/;
     let k = v.indexOf(url);
     while(k !== -1){
@@ -14937,17 +14939,44 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     return -1;
   }
   // 1) nächster freier Platzhalter (Proposal zuerst, dann Screening-Antworten, jeweils von oben)
-  // 2) kein Platzhalter mehr: an der Cursor-Stelle (letztes aktives Feld), sonst ans Ende des Proposals
+  // 2) kein Platzhalter mehr: als neue Zeile unter die Portfolio-Links des Proposals, sonst Cursor-Stelle bzw. Ende
+  // Stelle direkt unter dem Link-Block des Proposals (letzte Zeile, die nur aus einem Link besteht, vor Call-to-Action/Gruß)
+  function ujPfBlockPos(v){
+    const lines = v.split('\n'); let pos = 0, end = -1, intro = -1;
+    for(const ln of lines){
+      const t = ln.trim();
+      if(/^(is there any time|thanks,|p\.s\.)/i.test(t)) break;
+      if(/^https?:\/\/\S+$/.test(t)) end = pos + ln.length;
+      else if(end === -1 && /:\s*$/.test(t) && /(work|example|site|website|project|portfolio)/i.test(t)) intro = pos + ln.length;
+      pos += ln.length + 1;
+    }
+    return end !== -1 ? { at:end, kind:'after' } : intro !== -1 ? { at:intro, kind:'intro' } : null;
+  }
   function ujPortfolioInsert(fields, last, url){
     for(const f of fields){ const k = f.value.indexOf(UJ_PH); if(k !== -1){ f.value = f.value.slice(0, k) + url + f.value.slice(k + UJ_PH.length); return { field:f, at:k, ph:true }; } }
+    // kein Platzhalter: im Proposal als neue Zeile unter die vorhandenen Portfolio-Links (außer du stehst gerade in einer Screening-Antwort)
+    const prop = fields[0], inAnswer = last && last.field && last.field !== prop && fields.includes(last.field);
+    const b = prop && !inAnswer ? ujPfBlockPos(prop.value) : null;
+    if(b){
+      const ins = b.kind === 'intro' ? '\n\n' + url : '\n' + url;
+      prop.value = prop.value.slice(0, b.at) + ins + prop.value.slice(b.at);
+      return { field:prop, at:b.at + ins.length - url.length, ph:false, block:true };
+    }
     let f = last && last.field && fields.includes(last.field) ? last.field : fields[0], at;
     if(last && last.field === f && last.pos != null && last.pos <= f.value.length){ at = last.pos; f.value = f.value.slice(0, at) + url + f.value.slice(at); }
     else { const sep = f.value && !/\s$/.test(f.value) ? '\n' : ''; at = f.value.length + sep.length; f.value = f.value + sep + url; }
     return { field:f, at, ph:false };
   }
-  // Link wieder herausnehmen: dort wird wieder der Platzhalter eingesetzt (bzw. nur entfernt, wenn er ohne Platzhalter eingefügt wurde)
+  // Link wieder herausnehmen: kam er aus einem Platzhalter, kommt der Platzhalter zurück, sonst verschwindet die Zeile
   function ujPortfolioRemove(fields, url, viaPh){
-    for(const f of fields){ const k = ujFindUrl(f.value, url); if(k !== -1){ const rep = viaPh === false ? '' : UJ_PH; f.value = f.value.slice(0, k) + rep + f.value.slice(k + url.length); return { field:f, at:k }; } }
+    for(const f of fields){ const k = ujFindUrl(f.value, url); if(k !== -1){
+      if(viaPh !== true){
+        // nicht über einen Platzhalter eingesetzt (z. B. vom Drafter geschrieben): Link samt eigener Zeile ganz entfernen
+        let a = k, e = k + url.length; const v = f.value;
+        if((a === 0 || v[a - 1] === '\n') && (e === v.length || v[e] === '\n')){ if(a > 0) a--; else if(e < v.length) e++; }
+        f.value = v.slice(0, a) + v.slice(e); return { field:f, at:a };
+      }
+      f.value = f.value.slice(0, k) + UJ_PH + f.value.slice(k + url.length); return { field:f, at:k }; } }
     return null;
   }
   // Portfolio-Liste bearbeiten (wird im Proposal und auf der eigenen Portfolio-Seite genutzt)
@@ -14992,7 +15021,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
     let cur = [];
     const marks = ()=>{
       box.querySelectorAll('[data-pfi]').forEach(b=>{ const it = cur[+b.dataset.pfi]; const on = !!(it && inText(it.url)); b.classList.toggle('on', on); const c = b.querySelector('.uj-pf-check'); if(c) c.textContent = on ? '✓' : ''; });
-      const h = box.querySelector('.uj-pf-free'); if(h){ const n = phCount(); h.textContent = n ? n + ' Platzhalter frei' : 'Kein Platzhalter mehr frei · fügt an der Cursor-Stelle ein'; }
+      const h = box.querySelector('.uj-pf-free'); if(h){ const n = phCount(); h.textContent = n ? n + ' Platzhalter frei' : 'Kein Platzhalter frei · neue Links kommen unter die vorhandenen Links'; }
     };
     fields().forEach(x=>x.addEventListener('input', ()=>{ if(!box.hidden) marks(); }));
     const list = items=>{
@@ -15011,7 +15040,7 @@ Regeln: Mehrere Wünsche = mehrere Aktionen. Fragen ("Was steht heute an?", "Wan
         } else {
           const r = ujPortfolioInsert(fields(), last, it.url); viaPh[it.url] = r.ph;
           last = { field:r.field, pos:r.at + it.url.length };
-          kgUndoToast(r.ph ? 'Link eingesetzt ✓' : 'Kein Platzhalter mehr frei · an der Cursor-Stelle eingefügt');
+          kgUndoToast(r.ph ? 'Link eingesetzt ✓' : r.block ? 'Link unter den anderen Links eingefügt ✓' : 'An der Cursor-Stelle eingefügt');
         }
         changed(); marks(); });
       marks();
