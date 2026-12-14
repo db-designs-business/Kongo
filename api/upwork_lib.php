@@ -490,11 +490,35 @@ function uw_sheet_ctx(int $uid): ?array {
   if (($r['code'] ?? 0) >= 400 || ($r['code'] ?? 0) === 0) return null;
   $props = array_map(fn($x) => $x['properties'] ?? [], $r['json']['sheets'] ?? []);
   usort($props, fn($a, $b) => ($a['index'] ?? 0) <=> ($b['index'] ?? 0));
-  $want = kg_get($uid, 'upwork_apply_sheet');   // gespeicherte sheetId, falls das Blatt umbenannt wird
-  $tab = null; foreach ($props as $p) if ($want !== null && (int)($p['sheetId'] ?? -1) === (int)$want) $tab = $p;
+  // gespeichertes Blatt (sheetId, falls es umbenannt wird) – gilt nur für dieses Sheet; sonst „Proposals“, sonst das erste
+  $want = kg_get($uid, 'upwork_apply_sheet');
+  if (!is_array($want) || ($want['ss'] ?? '') !== $sh['id']) $want = null;
+  $tab = null;
+  if ($want) foreach ($props as $p) if ((int)($p['sheetId'] ?? -1) === (int)$want['tab']) $tab = $p;
+  if (!$tab) foreach ($props as $p) if (strcasecmp(trim((string)($p['title'] ?? '')), 'Proposals') === 0) $tab = $p;
   if (!$tab) $tab = $props[0] ?? null; if (!$tab) return null;
-  if ($want === null) kg_set($uid, 'upwork_apply_sheet', (int)$tab['sheetId']);
-  return ['h' => $h, 'base' => $base, 'q' => "'" . str_replace("'", "''", $tab['title']) . "'"];
+  if (!$want) kg_set($uid, 'upwork_apply_sheet', ['ss' => $sh['id'], 'tab' => (int)$tab['sheetId']]);
+  $c = ['h' => $h, 'base' => $base, 'q' => "'" . str_replace("'", "''", $tab['title']) . "'"];
+  $c['cols'] = uw_sheet_cols($c);
+  return $c;
+}
+// Spalten über die Überschriften finden (Zeile mit „Date“ in den ersten 10 Zeilen). Fehlt etwas, gilt das alte feste Layout.
+function uw_col_letter(int $i): string { $s = ''; $i++; while ($i > 0) { $m = ($i - 1) % 26; $s = chr(65 + $m) . $s; $i = intdiv($i - 1, 26); } return $s; }
+function uw_sheet_cols(array $c): array {
+  $cols = ['date' => 'B', 'connects' => 'D', 'title' => 'E', 'delay' => null, 'link' => 'F', 'boosted' => 'G', 'outbid' => 'H', 'viewed' => 'I', 'messaged' => 'J', 'call' => 'K', 'header_row' => 1];
+  $r = kg_http('GET', $c['base'] . '/values/' . rawurlencode($c['q'] . '!A1:Z10'), $c['h']);
+  $vals = ($r['code'] ?? 0) === 200 ? ($r['json']['values'] ?? []) : [];
+  $pat = ['date' => '/^date\b/i', 'connects' => '/connects/i', 'title' => '/job\s*title/i', 'delay' => '/time\s*delay/i', 'link' => '/link/i',
+          'boosted' => '/^boosted/i', 'outbid' => '/outbid/i', 'viewed' => '/^viewed/i', 'messaged' => '/^messaged/i', 'call' => '/booked\s*call/i'];
+  foreach ($vals as $ri => $row) {
+    $row = array_map(fn($x) => trim((string)$x), $row);
+    if (!preg_grep('/^date\b/i', $row)) continue;
+    $found = [];
+    foreach ($row as $ci => $txt) foreach ($pat as $k => $re) if (!isset($found[$k]) && $txt !== '' && preg_match($re, $txt)) { $found[$k] = uw_col_letter($ci); break; }
+    if (isset($found['date'], $found['title'], $found['link'])) { $cols = array_merge($cols, ['delay' => null], $found); $cols['header_row'] = $ri + 1; }
+    break;
+  }
+  return $cols;
 }
 // Liefert die Werte oder null, wenn das Lesen fehlgeschlagen ist (dann wird nichts geschrieben)
 function uw_sheet_get(array $c, string $range): ?array {
@@ -513,10 +537,18 @@ function uw_sheet_put(array $c, array $data): bool {
 function uw_url_key(string $url): string { return preg_match('/(~0[0-9a-z]{10,})/i', $url, $m) ? strtolower($m[1]) : ''; }
 function uw_same_job(string $cell, string $url): bool { $cell = trim($cell); if ($cell === '') return false; if ($cell === $url) return true; $k = uw_url_key($url); return $k !== '' && uw_url_key($cell) === $k; }
 function uw_sheet_find(array $c, string $url, ?int $hint): ?int {
-  if ($hint) { $v = uw_sheet_get($c, 'F' . $hint); if ($v !== null && uw_same_job((string)($v[0][0] ?? ''), $url)) return $hint; }
-  $all = uw_sheet_get($c, 'F1:F5000'); if ($all === null) return null;
+  $L = $c['cols']['link'];
+  if ($hint) { $v = uw_sheet_get($c, $L . $hint); if ($v !== null && uw_same_job((string)($v[0][0] ?? ''), $url)) return $hint; }
+  $all = uw_sheet_get($c, $L . '1:' . $L . '5000'); if ($all === null) return null;
   foreach ($all as $i => $row) if (uw_same_job((string)($row[0] ?? ''), $url)) return $i + 1;
   return 0;
+}
+// Nächste freie Zeile unter dem letzten Eintrag (Spalten Datum bis Link). null = nicht lesbar, 0 = Sheet wirkt leer
+function uw_sheet_next_row(array $c): ?int {
+  $k = $c['cols']; $cols = array_filter([$k['date'], $k['title'], $k['link']]); sort($cols);
+  $vals = uw_sheet_get($c, 'A1:' . end($cols) . '5000'); if ($vals === null) return null;
+  $last = 0; foreach ($vals as $i => $r) if (implode('', array_map(fn($x) => trim((string)$x), array_slice($r, 1))) !== '') $last = $i + 1;
+  return $last ? $last + 1 : 0;
 }
 // Beworben: Zeile anhängen bzw. „Doch nicht“: Datum/Titel/Link dieser Zeile leeren. Liefert ['ok','msg']
 function uw_sheet_apply(int $uid, array $job, bool $on): array {
@@ -528,24 +560,24 @@ function uw_sheet_apply(int $uid, array $job, bool $on): array {
   $row = uw_sheet_find($c, $url, $hint ? (int)$hint : null);
   if ($row === null) return ['ok' => false, 'msg' => 'Sheet konnte nicht gelesen werden – nichts eingetragen'];
   if (!$on) {
-    if ($row) uw_sheet_put($c, [['B' . $row, [['']]], ['D' . $row . ':G' . $row, [['', '', '', '']]]]);
+    $k = $c['cols'];
+    if ($row) uw_sheet_put($c, array_map(fn($col) => [$col . $row, [['']]], array_values(array_filter([$k['date'], $k['connects'], $k['title'], $k['delay'], $k['link'], $k['boosted']]))));
     $db->prepare('DELETE FROM upwork_applied WHERE user_id=? AND job_key=?')->execute([$uid, $key]);
     return ['ok' => true, 'msg' => 'Aus dem Sheet entfernt'];
   }
   if (!$row) {
     // nächste freie Zeile = unter dem letzten Eintrag in den Spalten B bis F
-    $vals = uw_sheet_get($c, 'B1:F5000');
-    if ($vals === null) return ['ok' => false, 'msg' => 'Sheet konnte nicht gelesen werden – nichts eingetragen'];
-    $last = 0; foreach ($vals as $i => $r) if (implode('', array_map(fn($x) => trim((string)$x), $r)) !== '') $last = $i + 1;
-    if ($last === 0) return ['ok' => false, 'msg' => 'Sheet wirkt leer – zur Sicherheit nichts eingetragen'];
-    $row = $last + 1;
-    $date = (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('m.d.Y');
-    if (!uw_sheet_put($c, [['B' . $row, [[$date]]], ['E' . $row . ':F' . $row, [[(string)$job['title'], $url]]]])) return ['ok' => false, 'msg' => 'Schreiben ins Sheet fehlgeschlagen'];
+    $row = uw_sheet_next_row($c);
+    if ($row === null) return ['ok' => false, 'msg' => 'Sheet konnte nicht gelesen werden – nichts eingetragen'];
+    if ($row === 0) return ['ok' => false, 'msg' => 'Sheet wirkt leer – zur Sicherheit nichts eingetragen'];
+    $k = $c['cols'];
+    $date = (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('n/j/Y');
+    if (!uw_sheet_put($c, [[$k['date'] . $row, [[$date]]], [$k['title'] . $row, [[(string)$job['title']]]], [$k['link'] . $row, [[$url]]]])) return ['ok' => false, 'msg' => 'Schreiben ins Sheet fehlgeschlagen'];
   }
   // Boosted? (Spalte G, Dropdown Yes/No) und Connects spent (Spalte D, Summe)
   $extra = [];
-  if (isset($job['boosted']) && $job['boosted'] !== null) $extra[] = ['G' . $row, [[(int)$job['boosted'] ? 'Yes' : 'No']]];
-  if (isset($job['connects']) && $job['connects'] !== null) $extra[] = ['D' . $row, [[(int)$job['connects']]]];
+  if (isset($job['boosted']) && $job['boosted'] !== null) $extra[] = [$c['cols']['boosted'] . $row, [[(int)$job['boosted'] ? 'Yes' : 'No']]];
+  if (isset($job['connects']) && $job['connects'] !== null) $extra[] = [$c['cols']['connects'] . $row, [[(int)$job['connects']]]];
   if ($extra) uw_sheet_put($c, $extra);
   $db->prepare('INSERT OR REPLACE INTO upwork_applied(user_id,job_key,url,title,budget,country,source,applied_at,sheet_row) VALUES(?,?,?,?,?,?,?,?,?)')
     ->execute([$uid, $key, $url, $job['title'], $job['budget'], $job['country'], str_starts_with((string)$job['msg_id'], 'manual:') ? 'Manuell' : 'Job-Alert', (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('Y-m-d H:i'), $row]);
@@ -556,7 +588,7 @@ function uw_sheet_title(int $uid, string $jobKey, string $title): void {
   $st = uw_db()->prepare('SELECT url, sheet_row FROM upwork_applied WHERE user_id=? AND job_key=?'); $st->execute([$uid, $jobKey]); $a = $st->fetch(PDO::FETCH_ASSOC);
   if (!$a) return; $c = uw_sheet_ctx($uid); if (!$c) return;
   $row = uw_sheet_find($c, (string)$a['url'], $a['sheet_row'] ? (int)$a['sheet_row'] : null);
-  if ($row) uw_sheet_put($c, [['E' . $row, [[$title]]]]);   // nur wenn die Zeile sicher gefunden wurde
+  if ($row) uw_sheet_put($c, [[$c['cols']['title'] . $row, [[$title]]]]);   // nur wenn die Zeile sicher gefunden wurde
 }
 
 // Die 4 Blätter des alten KPI-Abgleichs aus dem verknüpften Sheet entfernen (nur genau diese Namen)

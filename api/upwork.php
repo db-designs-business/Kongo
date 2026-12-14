@@ -134,6 +134,34 @@ switch ($action) {
     $hi = 0; foreach (array_slice($vals, 0, 10) as $i => $row) { if (preg_grep('/^\s*(date|datum)\b/i', array_map('strval', $row))) { $hi = $i; break; } }
     kg_json(['ok' => true, 'tab' => trim($c['q'], "'"), 'header' => array_map('strval', $vals[$hi] ?? []), 'header_row' => $hi + 1, 'rows' => array_slice($vals, $hi + 1)]);
 
+  case 'sheet_cols':
+    // Welche Spalten Kongrow im verknüpften Sheet erkennt (zur Kontrolle)
+    $c = uw_sheet_ctx($uid); kg_json(['ok' => (bool)$c, 'tab' => $c ? trim($c['q'], "'") : null, 'cols' => $c['cols'] ?? null]);
+
+  case 'outbid_status':
+    // Für die abendliche Laptop-Aufgabe: wann lief der Abgleich zuletzt?
+    kg_json(['ok' => true, 'outbid' => kg_get($uid, 'outbid_sync'), 'proposals' => kg_get($uid, 'proposals_sync')]);
+
+  case 'sheet_outbid':
+    // „Boost Outbid“ von der Upwork-Seite (nur sichtbar im Browser) ins Sheet schreiben. {items:[{job_url, title, outbid}]}
+    if (empty(kg_get($uid, 'upwork_sheet')['id'])) kg_json(['error' => ['message' => 'Kein Google Sheet verknüpft']], 409);
+    $c = uw_sheet_ctx($uid); if (!$c || empty($c['cols']['outbid'])) kg_json(['error' => ['message' => 'Sheet oder Spalte „Boost Outbid“ nicht gefunden']], 409);
+    $k = $c['cols'];
+    $vals = uw_sheet_get($c, 'A1:Z5000'); if ($vals === null) kg_json(['error' => ['message' => 'Sheet konnte nicht gelesen werden']], 409);
+    $ix = fn($L) => ord($L) - 65; $norm = fn($t) => mb_strtolower(preg_replace('/\s+/', ' ', trim((string)$t)));
+    $writes = []; $miss = [];
+    foreach (array_slice((array)($in['items'] ?? []), 0, 200) as $it) {
+      $url = (string)($it['job_url'] ?? ''); $t = (string)($it['title'] ?? ''); $row = 0;
+      if ($url !== '' && uw_url_key($url) !== '') foreach ($vals as $i => $r) if (uw_same_job((string)($r[$ix($k['link'])] ?? ''), $url)) { $row = $i + 1; break; }
+      if (!$row && $t !== '') foreach ($vals as $i => $r) if ($i + 1 > $k['header_row'] && $norm($r[$ix($k['title'])] ?? '') === $norm($t)) { $row = $i + 1; break; }
+      if (!$row) { $miss[] = mb_substr($t ?: $url, 0, 60); continue; }
+      $v = !empty($it['outbid']) ? 'Yes' : 'No';
+      if (trim((string)($vals[$row - 1][$ix($k['outbid'])] ?? '')) !== $v) $writes[] = [$k['outbid'] . $row, [[$v]]];
+    }
+    if ($writes && !uw_sheet_put($c, $writes)) kg_json(['error' => ['message' => 'Schreiben ins Sheet fehlgeschlagen']], 502);
+    kg_set($uid, 'outbid_sync', ['ts' => time(), 'written' => count($writes), 'missing' => count($miss)]);
+    kg_json(['ok' => true, 'written' => count($writes), 'missing' => $miss]);
+
   case 'remove_kpi_tabs':
     kg_json(uw_sheet_remove_kpi_tabs($uid));
 

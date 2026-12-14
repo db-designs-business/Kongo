@@ -64,6 +64,72 @@ switch ($action) {
     kg_set($uid, 'drafter_backup', time());
     kg_json(['ok' => true, 'bytes' => strlen($raw), 'kept' => min(14, count($all))]);
 
+  case 'proposals':
+    // Abend-Abgleich vom Server: Stand jeder Bewerbung (aus Upwork) ins verknüpfte Google Sheet schreiben.
+    // Erwartet {proposals:[{job_url, title, created (ISO), boosted, connects, viewed, messaged, call, arrived (ISO, optional)}]}
+    $list = array_slice((array)($in['proposals'] ?? []), 0, 200);
+    if (empty(kg_get($uid, 'upwork_sheet')['id'])) kg_json(['error' => ['message' => 'Kein Google Sheet verknüpft']], 409);
+    $c = uw_sheet_ctx($uid); if (!$c) kg_json(['error' => ['message' => 'Sheet nicht erreichbar']], 409);
+    $k = $c['cols'];
+    $last = max(array_map(fn($x) => ord($x) - 64, array_filter([$k['date'], $k['connects'], $k['title'], $k['delay'], $k['link'], $k['boosted'], $k['outbid'], $k['viewed'], $k['messaged'], $k['call']])));
+    $vals = uw_sheet_get($c, 'A1:' . uw_col_letter($last - 1) . '5000');
+    if ($vals === null) kg_json(['error' => ['message' => 'Sheet konnte nicht gelesen werden']], 409);
+    $ix = fn($L) => $L ? ord($L) - 65 : null;
+    $cell = fn($r, $L) => $L ? trim((string)($vals[$r - 1][$ix($L)] ?? '')) : '';
+    $norm = fn($t) => mb_strtolower(preg_replace('/\s+/', ' ', trim((string)$t)));
+    $tz = new DateTimeZone('Europe/Berlin');
+    $delay = function (?string $from, ?string $to) {
+      if (!$from || !$to) return '';
+      $s = strtotime($to) - strtotime($from); if ($s < 0 || $s > 30 * 86400) return '';
+      if ($s < 3600) return max(1, (int)round($s / 60)) . ' mins';
+      if ($s >= 86400) return '24+ hours';
+      $h = round($s / 1800) / 2; return ($h == 1 ? '1 hour' : rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.') . ' hours');
+    };
+    $writes = []; $out = ['updated' => 0, 'added' => 0, 'skipped' => 0, 'rows' => []];
+    $next = null;
+    foreach ($list as $p) {
+      $url = dr_s($p['job_url'] ?? '', 300); $jk = dr_key($url); $title = dr_s($p['title'] ?? '', 250);
+      if (!$jk && $title === '') { $out['skipped']++; continue; }
+      // Zeile finden: erst über den Job-Link, dann über den exakten Titel (ältere Zeilen ohne Link)
+      $row = 0;
+      if ($jk) foreach ($vals as $i => $r) if ($k['link'] && uw_same_job((string)($r[$ix($k['link'])] ?? ''), 'https://www.upwork.com/jobs/' . $jk)) { $row = $i + 1; break; }
+      if (!$row && $title !== '') foreach ($vals as $i => $r) {
+        if ($i + 1 <= $k['header_row'] || $norm($r[$ix($k['title'])] ?? '') !== $norm($title)) continue;
+        $lnk = $k['link'] ? trim((string)($r[$ix($k['link'])] ?? '')) : '';
+        if ($lnk === '' || !$jk) { $row = $i + 1; break; }   // Zeile ohne Link (älter) – sonst gehört sie zu einem anderen Job
+      }
+      // Job in Kongrow: als „beworben“ markieren (bleibt erhalten) und Eingangszeit für Time Delay
+      $job = null;
+      if ($jk) { $st = $db->prepare('SELECT * FROM upwork_jobs WHERE user_id=? AND lower(job_key)=lower(?)'); $st->execute([$uid, $jk]); $job = $st->fetch(PDO::FETCH_ASSOC) ?: null; }
+      if ($job && $job['status'] !== 'beworben') $db->prepare("UPDATE upwork_jobs SET status='beworben', updated=? WHERE id=?")->execute([gmdate('c'), $job['id']]);
+      $arrived = dr_s($p['arrived'] ?? '', 40) ?: ($job['received'] ?? '');
+      $created = dr_s($p['created'] ?? '', 40);
+      $new = false;
+      if (!$row) {
+        if ($next === null) { $next = uw_sheet_next_row($c); if (!$next) kg_json(['error' => ['message' => 'Sheet wirkt leer oder ist nicht lesbar – nichts eingetragen']], 409); }
+        $row = $next++; $new = true; $out['added']++;
+        $d = $created ? (new DateTime($created))->setTimezone($tz)->format('n/j/Y') : (new DateTime('now', $tz))->format('n/j/Y');
+        $writes[] = [$k['date'] . $row, [[$d]]]; $writes[] = [$k['title'] . $row, [[$title]]];
+        if ($jk && $k['link']) $writes[] = [$k['link'] . $row, [['https://www.upwork.com/jobs/' . $jk]]];
+        $vals[$row - 1] = [];
+      } else $out['updated']++;
+      $set = function ($L, $v, bool $onlyEmpty, bool $keepYes = false) use (&$writes, $cell, $row) {
+        if (!$L || $v === '' || $v === null) return; $cur = $cell($row, $L);
+        if ($onlyEmpty && $cur !== '') return; if ($keepYes && strcasecmp($cur, 'yes') === 0) return; if ($cur === (string)$v) return;
+        $writes[] = [$L . $row, [[$v]]];
+      };
+      if (isset($p['boosted'])) $set($k['boosted'], $p['boosted'] ? 'Yes' : 'No', false);
+      if (!empty($p['connects'])) $set($k['connects'], (int)$p['connects'], true);
+      if (isset($p['viewed'])) $set($k['viewed'], $p['viewed'] ? 'Yes' : 'No', false, true);
+      if (isset($p['messaged'])) $set($k['messaged'], $p['messaged'] ? 'Yes' : 'No', false, true);
+      if (!empty($p['call'])) $set($k['call'], 'Yes', false);
+      $set($k['delay'], $delay($arrived ?: null, $created ?: null), true);
+      $out['rows'][] = ['row' => $row, 'new' => $new, 'title' => mb_substr($title, 0, 60)];
+    }
+    if ($writes && !uw_sheet_put($c, $writes)) kg_json(['error' => ['message' => 'Schreiben ins Sheet fehlgeschlagen']], 502);
+    kg_set($uid, 'proposals_sync', ['ts' => time(), 'updated' => $out['updated'], 'added' => $out['added']]);
+    kg_json(['ok' => true] + $out + ['cells' => count($writes)]);
+
   case 'arrived':
     // Neuer Alert beim Drafter angekommen: sofort Bescheid geben (das Ergebnis der Prüfung kommt später und ersetzt diese Nachricht)
     $jk = dr_key((string)($in['job_url'] ?? ''));
