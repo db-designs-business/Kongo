@@ -92,11 +92,15 @@ switch ($action) {
       if (!$jk && $title === '') { $out['skipped']++; continue; }
       // Zeile finden: erst über den Job-Link, dann über den exakten Titel (ältere Zeilen ohne Link)
       $row = 0;
-      if ($jk) foreach ($vals as $i => $r) if ($k['link'] && uw_same_job((string)($r[$ix($k['link'])] ?? ''), 'https://www.upwork.com/jobs/' . $jk)) { $row = $i + 1; break; }
+      $pid = preg_replace('/\D/', '', (string)($p['proposal_id'] ?? ''));
+      if ($k['link']) foreach ($vals as $i => $r) {
+        $lnk = (string)($r[$ix($k['link'])] ?? '');
+        if (($jk && uw_same_job($lnk, 'https://www.upwork.com/jobs/' . $jk)) || ($pid !== '' && preg_match('~/proposals/' . $pid . '\b~', $lnk))) { $row = $i + 1; break; }
+      }
       if (!$row && $title !== '') foreach ($vals as $i => $r) {
         if ($i + 1 <= $k['header_row'] || $norm($r[$ix($k['title'])] ?? '') !== $norm($title)) continue;
         $lnk = $k['link'] ? trim((string)($r[$ix($k['link'])] ?? '')) : '';
-        if ($lnk === '' || !$jk) { $row = $i + 1; break; }   // Zeile ohne Link (älter) – sonst gehört sie zu einem anderen Job
+        if ($lnk === '' || !$jk || !uw_url_key($lnk)) { $row = $i + 1; break; }   // Zeile ohne Job-Link (älter) – sonst gehört sie zu einem anderen Job
       }
       // Job in Kongrow: als „beworben“ markieren (bleibt erhalten) und Eingangszeit für Time Delay
       $job = null;
