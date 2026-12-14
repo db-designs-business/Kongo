@@ -105,7 +105,7 @@ switch ($action) {
       // Job in Kongrow: als „beworben“ markieren (bleibt erhalten) und Eingangszeit für Time Delay
       $job = null;
       if ($jk) { $st = $db->prepare('SELECT * FROM upwork_jobs WHERE user_id=? AND lower(job_key)=lower(?)'); $st->execute([$uid, $jk]); $job = $st->fetch(PDO::FETCH_ASSOC) ?: null; }
-      if ($job && $job['status'] !== 'beworben') $db->prepare("UPDATE upwork_jobs SET status='beworben', updated=? WHERE id=?")->execute([gmdate('c'), $job['id']]);
+      if ($job && $job['status'] !== 'beworben' && empty($in['dry_run'])) $db->prepare("UPDATE upwork_jobs SET status='beworben', updated=? WHERE id=?")->execute([gmdate('c'), $job['id']]);
       // Eingang des Jobs: Mail-Zeit aus Kongrow (am genauesten), sonst was der Drafter mitschickt
       $arrived = ($job['received'] ?? '') ?: dr_s($p['arrived'] ?? '', 40);
       $created = dr_s($p['created'] ?? '', 40);
@@ -131,6 +131,7 @@ switch ($action) {
       $set($k['delay'], $delay($arrived ?: null, $created ?: null), empty($in['overwrite_delay']));
       $out['rows'][] = ['row' => $row, 'new' => $new, 'title' => mb_substr($title, 0, 60)];
     }
+    if (!empty($in['dry_run'])) kg_json(['ok' => true, 'dry_run' => true] + $out + ['cells' => count($writes), 'changes' => array_map(fn($w) => $w[0] . '=' . $w[1][0][0], $writes)]);
     if ($firstNew !== null) uw_sheet_copy_format($c, $firstNew - 1, $firstNew, $next - 1);   // Dropdowns wie in der Zeile darüber
     if ($writes && !uw_sheet_put($c, $writes)) kg_json(['error' => ['message' => 'Schreiben ins Sheet fehlgeschlagen']], 502);
     kg_set($uid, 'proposals_sync', ['ts' => time(), 'updated' => $out['updated'], 'added' => $out['added']]);
