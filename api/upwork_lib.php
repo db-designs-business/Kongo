@@ -556,6 +556,13 @@ function uw_sheet_copy_format(array $c, int $from, int $first, int $last): bool 
   $r = kg_http('POST', $c['base'] . ':batchUpdate', $c['h'], json_encode(['requests' => $req]));
   return ($r['code'] ?? 0) === 200;
 }
+// Gleicher Job-Titel? Auch wenn einer abgeschnitten ist (z. B. von Hand gekürzt): ab 25 Zeichen zählt ein gleicher Anfang
+function uw_same_title(string $a, string $b): bool {
+  $n = fn($t) => mb_strtolower(trim(preg_replace('/\s+/', ' ', $t), " \t.()…"));
+  $a = $n($a); $b = $n($b); if ($a === '' || $b === '') return false; if ($a === $b) return true;
+  $s = mb_strlen($a) <= mb_strlen($b) ? $a : $b; $l = $s === $a ? $b : $a;
+  return mb_strlen($s) >= 25 && str_starts_with($l, $s);
+}
 // Nächste freie Zeile unter dem letzten Eintrag (Spalten Datum bis Link). null = nicht lesbar, 0 = Sheet wirkt leer
 function uw_sheet_next_row(array $c): ?int {
   $k = $c['cols']; $cols = array_filter([$k['date'], $k['title'], $k['link']]); sort($cols);

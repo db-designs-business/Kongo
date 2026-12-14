@@ -98,7 +98,7 @@ switch ($action) {
         if (($jk && uw_same_job($lnk, 'https://www.upwork.com/jobs/' . $jk)) || ($pid !== '' && preg_match('~/proposals/' . $pid . '\b~', $lnk))) { $row = $i + 1; break; }
       }
       if (!$row && $title !== '') foreach ($vals as $i => $r) {
-        if ($i + 1 <= $k['header_row'] || $norm($r[$ix($k['title'])] ?? '') !== $norm($title)) continue;
+        if ($i + 1 <= $k['header_row'] || !uw_same_title((string)($r[$ix($k['title'])] ?? ''), $title)) continue;
         $lnk = $k['link'] ? trim((string)($r[$ix($k['link'])] ?? '')) : '';
         if ($lnk === '' || !$jk || !uw_url_key($lnk)) { $row = $i + 1; break; }   // Zeile ohne Job-Link (älter) – sonst gehört sie zu einem anderen Job
       }

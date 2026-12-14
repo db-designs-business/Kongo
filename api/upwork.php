@@ -169,7 +169,7 @@ switch ($action) {
     foreach (array_slice((array)($in['items'] ?? []), 0, 200) as $it) {
       $url = (string)($it['job_url'] ?? ''); $t = (string)($it['title'] ?? ''); $row = 0;
       if ($url !== '' && uw_url_key($url) !== '') foreach ($vals as $i => $r) if (uw_same_job((string)($r[$ix($k['link'])] ?? ''), $url)) { $row = $i + 1; break; }
-      if (!$row && $t !== '') foreach ($vals as $i => $r) if ($i + 1 > $k['header_row'] && $norm($r[$ix($k['title'])] ?? '') === $norm($t)) { $row = $i + 1; break; }
+      if (!$row && $t !== '') foreach ($vals as $i => $r) if ($i + 1 > $k['header_row'] && uw_same_title((string)($r[$ix($k['title'])] ?? ''), $t)) { $row = $i + 1; break; }
       if (!$row) { $miss[] = mb_substr($t ?: $url, 0, 60); continue; }
       $v = !empty($it['outbid']) ? 'Yes' : 'No';
       if (trim((string)($vals[$row - 1][$ix($k['outbid'])] ?? '')) !== $v) $writes[] = [$k['outbid'] . $row, [[$v]]];
