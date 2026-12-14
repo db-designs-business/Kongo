@@ -138,6 +138,13 @@ switch ($action) {
     // Welche Spalten Kongrow im verknüpften Sheet erkennt (zur Kontrolle)
     $c = uw_sheet_ctx($uid); kg_json(['ok' => (bool)$c, 'tab' => $c ? trim($c['q'], "'") : null, 'cols' => $c['cols'] ?? null]);
 
+  case 'sheet_validation':
+    // Dropdown-Regeln einer Zeile lesen (zur Kontrolle, welche Antworten das Sheet erwartet)
+    $c = uw_sheet_ctx($uid); if (!$c) kg_json(['ok' => false]);
+    $row = max(2, (int)($_GET['row'] ?? 112));
+    $r = kg_http('GET', $c['base'] . '?ranges=' . rawurlencode($c['q'] . '!A' . $row . ':O' . $row) . '&fields=' . rawurlencode('sheets.data.rowData.values(formattedValue,dataValidation,effectiveValue)'), $c['h']);
+    kg_json(['ok' => true, 'row' => $row, 'data' => $r['json']['sheets'][0]['data'][0]['rowData'][0]['values'] ?? $r['json']]);
+
   case 'outbid_status':
     // Für die abendliche Laptop-Aufgabe: wann lief der Abgleich zuletzt?
     kg_json(['ok' => true, 'outbid' => kg_get($uid, 'outbid_sync'), 'proposals' => kg_get($uid, 'proposals_sync')]);
