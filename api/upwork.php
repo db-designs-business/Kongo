@@ -145,6 +145,15 @@ switch ($action) {
     $r = kg_http('GET', $c['base'] . '?ranges=' . rawurlencode($c['q'] . '!A' . $row . ':O' . $row) . '&fields=' . rawurlencode('sheets.data.rowData.values(formattedValue,dataValidation,effectiveValue)'), $c['h']);
     kg_json(['ok' => true, 'row' => $row, 'data' => $r['json']['sheets'][0]['data'][0]['rowData'][0]['values'] ?? $r['json']]);
 
+  case 'sheet_fix':
+    // Einmalige Korrekturen im eigenen Sheet: {copy_format:{from,first,last}, cells:[{a1, value}]}
+    $c = uw_sheet_ctx($uid); if (!$c) kg_json(['error' => ['message' => 'Sheet nicht erreichbar']], 409);
+    $ok = true;
+    if (!empty($in['copy_format'])) $ok = uw_sheet_copy_format($c, (int)$in['copy_format']['from'], (int)$in['copy_format']['first'], (int)$in['copy_format']['last']);
+    $w = []; foreach (array_slice((array)($in['cells'] ?? []), 0, 100) as $x) if (preg_match('/^[A-Z]{1,2}\d{1,5}$/', (string)($x['a1'] ?? ''))) $w[] = [$x['a1'], [[$x['value'] ?? '']]];
+    if ($w) $ok = uw_sheet_put($c, $w) && $ok;
+    kg_json(['ok' => $ok, 'cells' => count($w)]);
+
   case 'outbid_status':
     // Für die abendliche Laptop-Aufgabe: wann lief der Abgleich zuletzt?
     kg_json(['ok' => true, 'outbid' => kg_get($uid, 'outbid_sync'), 'proposals' => kg_get($uid, 'proposals_sync')]);

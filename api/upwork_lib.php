@@ -498,7 +498,7 @@ function uw_sheet_ctx(int $uid): ?array {
   if (!$tab) foreach ($props as $p) if (strcasecmp(trim((string)($p['title'] ?? '')), 'Proposals') === 0) $tab = $p;
   if (!$tab) $tab = $props[0] ?? null; if (!$tab) return null;
   if (!$want) kg_set($uid, 'upwork_apply_sheet', ['ss' => $sh['id'], 'tab' => (int)$tab['sheetId']]);
-  $c = ['h' => $h, 'base' => $base, 'q' => "'" . str_replace("'", "''", $tab['title']) . "'"];
+  $c = ['h' => $h, 'base' => $base, 'q' => "'" . str_replace("'", "''", $tab['title']) . "'", 'sid' => (int)$tab['sheetId']];
   $c['cols'] = uw_sheet_cols($c);
   return $c;
 }
@@ -526,8 +526,11 @@ function uw_sheet_get(array $c, string $range): ?array {
   if (($r['code'] ?? 0) !== 200 || !is_array($r['json']) || !isset($r['json']['range'])) return null;
   return $r['json']['values'] ?? [];
 }
+// Werte wie von Hand eingegeben (Datum wird Datum, Zahl wird Zahl, passt zu den Dropdowns). Text, der wie eine Formel aussieht, bleibt Text.
 function uw_sheet_put(array $c, array $data): bool {
-  $r = kg_http('POST', $c['base'] . '/values:batchUpdate', $c['h'], json_encode(['valueInputOption' => 'RAW',
+  foreach ($data as &$d) foreach ($d[1] as &$row) foreach ($row as &$v) if (is_string($v) && preg_match('/^[=+\-@]/', $v)) $v = "'" . $v;
+  unset($d, $row, $v);
+  $r = kg_http('POST', $c['base'] . '/values:batchUpdate', $c['h'], json_encode(['valueInputOption' => 'USER_ENTERED',
     'data' => array_map(fn($d) => ['range' => $c['q'] . '!' . $d[0], 'values' => $d[1]], $data)], JSON_UNESCAPED_UNICODE));
   return ($r['code'] ?? 0) > 0 && $r['code'] < 400;
 }
@@ -542,6 +545,16 @@ function uw_sheet_find(array $c, string $url, ?int $hint): ?int {
   $all = uw_sheet_get($c, $L . '1:' . $L . '5000'); if ($all === null) return null;
   foreach ($all as $i => $row) if (uw_same_job((string)($row[0] ?? ''), $url)) return $i + 1;
   return 0;
+}
+// Format und Dropdowns (grün/rot) einer Vorlagenzeile auf neue Zeilen übertragen
+function uw_sheet_copy_format(array $c, int $from, int $first, int $last): bool {
+  if ($from < 1 || $first < 1 || $last < $first) return false;
+  $src = ['sheetId' => $c['sid'], 'startRowIndex' => $from - 1, 'endRowIndex' => $from, 'startColumnIndex' => 0, 'endColumnIndex' => 26];
+  $dst = ['sheetId' => $c['sid'], 'startRowIndex' => $first - 1, 'endRowIndex' => $last, 'startColumnIndex' => 0, 'endColumnIndex' => 26];
+  $req = [['copyPaste' => ['source' => $src, 'destination' => $dst, 'pasteType' => 'PASTE_FORMAT']],
+          ['copyPaste' => ['source' => $src, 'destination' => $dst, 'pasteType' => 'PASTE_DATA_VALIDATION']]];
+  $r = kg_http('POST', $c['base'] . ':batchUpdate', $c['h'], json_encode(['requests' => $req]));
+  return ($r['code'] ?? 0) === 200;
 }
 // Nächste freie Zeile unter dem letzten Eintrag (Spalten Datum bis Link). null = nicht lesbar, 0 = Sheet wirkt leer
 function uw_sheet_next_row(array $c): ?int {
@@ -572,6 +585,7 @@ function uw_sheet_apply(int $uid, array $job, bool $on): array {
     if ($row === 0) return ['ok' => false, 'msg' => 'Sheet wirkt leer – zur Sicherheit nichts eingetragen'];
     $k = $c['cols'];
     $date = (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('n/j/Y');
+    uw_sheet_copy_format($c, $row - 1, $row, $row);
     if (!uw_sheet_put($c, [[$k['date'] . $row, [[$date]]], [$k['title'] . $row, [[(string)$job['title']]]], [$k['link'] . $row, [[$url]]]])) return ['ok' => false, 'msg' => 'Schreiben ins Sheet fehlgeschlagen'];
   }
   // Boosted? (Spalte G, Dropdown Yes/No) und Connects spent (Spalte D, Summe)

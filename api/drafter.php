@@ -86,7 +86,7 @@ switch ($action) {
       $h = round($s / 1800) / 2; return ($h == 1 ? '1 hour' : rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.') . ' hours');
     };
     $writes = []; $out = ['updated' => 0, 'added' => 0, 'skipped' => 0, 'rows' => []];
-    $next = null;
+    $next = null; $firstNew = null;
     foreach ($list as $p) {
       $url = dr_s($p['job_url'] ?? '', 300); $jk = dr_key($url); $title = dr_s($p['title'] ?? '', 250);
       if (!$jk && $title === '') { $out['skipped']++; continue; }
@@ -108,7 +108,7 @@ switch ($action) {
       $new = false;
       if (!$row) {
         if ($next === null) { $next = uw_sheet_next_row($c); if (!$next) kg_json(['error' => ['message' => 'Sheet wirkt leer oder ist nicht lesbar – nichts eingetragen']], 409); }
-        $row = $next++; $new = true; $out['added']++;
+        $row = $next++; $new = true; $out['added']++; if ($firstNew === null) $firstNew = $row;
         $d = $created ? (new DateTime($created))->setTimezone($tz)->format('n/j/Y') : (new DateTime('now', $tz))->format('n/j/Y');
         $writes[] = [$k['date'] . $row, [[$d]]]; $writes[] = [$k['title'] . $row, [[$title]]];
         if ($jk && $k['link']) $writes[] = [$k['link'] . $row, [['https://www.upwork.com/jobs/' . $jk]]];
@@ -127,6 +127,7 @@ switch ($action) {
       $set($k['delay'], $delay($arrived ?: null, $created ?: null), empty($in['overwrite_delay']));
       $out['rows'][] = ['row' => $row, 'new' => $new, 'title' => mb_substr($title, 0, 60)];
     }
+    if ($firstNew !== null) uw_sheet_copy_format($c, $firstNew - 1, $firstNew, $next - 1);   // Dropdowns wie in der Zeile darüber
     if ($writes && !uw_sheet_put($c, $writes)) kg_json(['error' => ['message' => 'Schreiben ins Sheet fehlgeschlagen']], 502);
     kg_set($uid, 'proposals_sync', ['ts' => time(), 'updated' => $out['updated'], 'added' => $out['added']]);
     kg_json(['ok' => true] + $out + ['cells' => count($writes)]);
