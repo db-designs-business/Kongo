@@ -81,7 +81,7 @@ switch ($action) {
     $delay = function (?string $from, ?string $to) {
       if (!$from || !$to) return '';
       $s = strtotime($to) - strtotime($from); if ($s < 0 || $s > 30 * 86400) return '';
-      if ($s < 3600) return max(1, (int)round($s / 60)) . ' mins';
+      if ($s < 3600) { $m = max(1, (int)round($s / 60)); return $m . ($m == 1 ? ' min' : ' mins'); }
       if ($s >= 86400) return '24+ hours';
       $h = round($s / 1800) / 2; return ($h == 1 ? '1 hour' : rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.') . ' hours');
     };
@@ -102,7 +102,8 @@ switch ($action) {
       $job = null;
       if ($jk) { $st = $db->prepare('SELECT * FROM upwork_jobs WHERE user_id=? AND lower(job_key)=lower(?)'); $st->execute([$uid, $jk]); $job = $st->fetch(PDO::FETCH_ASSOC) ?: null; }
       if ($job && $job['status'] !== 'beworben') $db->prepare("UPDATE upwork_jobs SET status='beworben', updated=? WHERE id=?")->execute([gmdate('c'), $job['id']]);
-      $arrived = dr_s($p['arrived'] ?? '', 40) ?: ($job['received'] ?? '');
+      // Eingang des Jobs: Mail-Zeit aus Kongrow (am genauesten), sonst was der Drafter mitschickt
+      $arrived = ($job['received'] ?? '') ?: dr_s($p['arrived'] ?? '', 40);
       $created = dr_s($p['created'] ?? '', 40);
       $new = false;
       if (!$row) {
@@ -123,7 +124,7 @@ switch ($action) {
       if (isset($p['viewed'])) $set($k['viewed'], $p['viewed'] ? 'Yes' : 'No', false, true);
       if (isset($p['messaged'])) $set($k['messaged'], $p['messaged'] ? 'Yes' : 'No', false, true);
       if (!empty($p['call'])) $set($k['call'], 'Yes', false);
-      $set($k['delay'], $delay($arrived ?: null, $created ?: null), true);
+      $set($k['delay'], $delay($arrived ?: null, $created ?: null), empty($in['overwrite_delay']));
       $out['rows'][] = ['row' => $row, 'new' => $new, 'title' => mb_substr($title, 0, 60)];
     }
     if ($writes && !uw_sheet_put($c, $writes)) kg_json(['error' => ['message' => 'Schreiben ins Sheet fehlgeschlagen']], 502);
