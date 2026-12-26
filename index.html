@@ -2087,6 +2087,9 @@
 .tg-eart select{ flex:1; min-width:0; margin:0; height:40px; padding:0 10px; font-size:14px; }
 .tg-eitem .tg-eart button{ flex:0 0 auto; padding:0 12px; font-size:13.5px; font-weight:700; border-color:rgba(34,227,211,.5); color:var(--forest); }
 .tg-draw-text{ margin-top:12px; font-size:15.5px; line-height:1.55; white-space:pre-line; color:var(--ink); max-height:52vh; overflow:auto; }
+.tg-draw-text.md{ white-space:normal; }
+.th-bar{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; padding:4px 6px 4px 14px; border-radius:14px; border:1px solid rgba(34,227,211,.25); background:rgba(34,227,211,.08); font-size:14.5px; color:var(--ink); }
+.th-bar button{ flex:none; min-height:44px; padding:0 12px; border:0; background:none; box-shadow:none; color:var(--forest); font:inherit; font-size:13.5px; cursor:pointer; }
 .tg-draw-actions{ display:flex; gap:8px; margin-top:18px; }
 .tg-draw-actions button{ flex:1; min-height:48px; padding:0 10px; }
 .tg-draw-edit{ display:block; width:100%; margin-top:12px; border:0; background:transparent; color:var(--ink-soft); font-size:13px; padding:10px; cursor:pointer; }
@@ -7275,8 +7278,10 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
     let angst = '';
     const MUT_IDEEN = [['📞 Anruf machen', 'Ich rufe … an, um … Uhr.'], ['🎙️ Sprachnachricht', 'Ich schicke … eine Sprachnachricht statt Text, ohne sie neu aufzunehmen.'], ['👋 Jemanden ansprechen', 'Ich spreche heute eine Person an, die ich nicht kenne. Ein Satz reicht.'], ['🤝 Nach einem Treffen fragen', 'Ich frage …, ob wir uns treffen.'], ['⏱️ 10 Minuten anfangen', 'Ich stelle mir 10 Minuten und fange an mit: …']];
     const angstThemen = ()=>[...new Set((tg.blocks || []).flatMap(b=>b.items).filter(i=>/visualisier/i.test(i.text)).flatMap(i=>i.pool || []).map(x=>(x.titel || '').replace(/^Angst\s*\d*\s*:\s*/i, '').trim()).filter(Boolean))];
+    let angstVor = false;
     const draw = ()=>{
       const themen = angstThemen();
+      if(!angstVor && themen.length){ angstVor = true; const h = thHeute(today); if(themen.includes(h)) angst = h; }
       container.innerHTML = `
       <div class="card">
         <div class="step-label">Morgenreflexion · Tagesstart</div>
@@ -7290,7 +7295,7 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
         <textarea id="morgenZieleInput" placeholder="Deine Antwort ..." style="min-height:90px;"></textarea>
 
         <div class="turn-title" style="margin-top:20px;">Angst umschreiben</div>
-        <div class="hint" style="margin-bottom:8px;">Optional. Nimm eine Angst, die dich heute bremsen könnte.</div>
+        <div class="hint" style="margin-bottom:8px;">Optional. ${themen.length && thHeute(today) ? 'Das Thema von heute ist vorausgewählt, du kannst wechseln.' : 'Nimm eine Angst, die dich heute bremsen könnte.'}</div>
         ${themen.length ? `<div class="ma-row" role="group" aria-label="Welche Angst?">${themen.map((x, k)=>`<button type="button" class="ma-chip${angst === x ? ' on' : ''}" data-a="${k}" aria-pressed="${angst === x}">${escapeHtml(x)}</button>`).join('')}</div>` : ''}
         <label class="ma-q" for="morgenAngstSchlimm">1. Was ist das Schlimmste, das passieren könnte?</label>
         <textarea id="morgenAngstSchlimm" placeholder="Ungefiltert, 2–3 Sätze ..." style="min-height:80px;"></textarea>
@@ -7298,7 +7303,7 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
         <textarea id="morgenAngstGut" placeholder="Schreib dieselbe Szene neu ..." style="min-height:80px;"></textarea>
 
         <div class="turn-title" style="margin-top:20px;">Kleine Mutprobe heute</div>
-        <div class="hint" style="margin-bottom:8px;">Optional. Eine kleine Sache, die du heute trotz Angst machst. Tippe eine Idee an oder schreib deine eigene.</div>
+        <div class="hint" style="margin-bottom:8px;">Optional. Eine kleine Sache, die du heute trotz Angst machst${thHeute(today) ? ', am besten passend zum Thema: <b>' + escapeHtml(thHeute(today)) + '</b>' : ''}. Tippe eine Idee an oder schreib deine eigene.</div>
         <div class="ma-row" role="group" aria-label="Ideen">${MUT_IDEEN.map((x, k)=>`<button type="button" class="ma-chip" data-m="${k}">${escapeHtml(x[0])}</button>`).join('')}</div>
         <label class="ma-q" for="morgenMut">Was machst du heute, mit wem und wann?</label>
         <textarea id="morgenMut" placeholder="z. B. Um 10 Uhr rufe ich ... an" style="min-height:70px;"></textarea>
@@ -13189,6 +13194,21 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
   const tgWd = d=>(new Date(d + 'T12:00:00').getDay() + 6) % 7;   // 0 = Montag
   const tgMin = t=>{ const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const tgLinks = [[/sprech/i, 'sprechen', 'Sprechtraining'], [/\bles(en|e)\b|buch/i, 'lesen', 'Lesen'], [/training|workout|gym|cardio|dehn/i, 'koerper', 'Body'], [/journal|reflexion/i, 'reflexion', 'Reflexion'], [/affirmation/i, 'affirmationen', 'Affirmationen'], [/pomodoro|fokus-?block|deep ?work/i, '__pomo', 'Pomodoro']];
+  /* Thema des Tages: Übungen und Worksheets mit Titel "Angst 1: Name" gehören zu einem Thema.
+     Jeden Tag ist ein anderes dran (nach Datum, auf allen Geräten gleich); "wechseln" gilt nur für den Tag auf diesem Gerät. */
+  const TH_RE = /^Angst\s*(\d+)\s*:\s*(.+)$/i;
+  const thName = s=>{ const m = TH_RE.exec((s || '').trim()); return m ? m[2].trim() : ''; };
+  function thListe(){
+    const m = new Map();
+    (tg.blocks || []).forEach(b=>b.items.forEach(i=>i.art === 'pool' && (i.pool || []).forEach(x=>{ const k = TH_RE.exec((x.titel || '').trim()); if(k && !m.has(k[2].trim())) m.set(k[2].trim(), +k[1]); })));
+    return [...m].sort((a, b)=>a[1] - b[1]).map(x=>x[0]);
+  }
+  function thHeute(day){
+    const L = thListe(); if(!L.length) return '';
+    try{ const o = JSON.parse(localStorage.getItem('kg_thema') || '{}'); if(o.day === day && L.includes(o.name)) return o.name; }catch(e){}
+    return L[Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5) % L.length];
+  }
+  function thWeiter(day){ const L = thListe(), n = L[(L.indexOf(thHeute(day)) + 1) % L.length]; try{ localStorage.setItem('kg_thema', JSON.stringify({ day, name:n })); }catch(e){} }
   async function tgLoad(force){
     if(tg.blocks && !force) return;
     const [b, l] = await Promise.all([airtableList(TABLE_TAG, ROUTINEN_BASE_ID).catch(()=>[]), airtableList(TABLE_TAG_LOG, ROUTINEN_BASE_ID).catch(()=>[])]);
@@ -13251,6 +13271,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         ${streak ? `<span class="sp-streak">🔥 ${streak}</span>` : ''}
       </div>
       ${all ? `<div class="tg-prog"><div class="tg-prog-bar"><i style="transform:scaleX(${ok / all})"></i></div><span>${ok} von ${all} erledigt</span></div>` : ''}
+      ${thListe().length > 1 ? `<div class="th-bar"><span>🎯 Thema ${isToday ? 'heute' : 'an diesem Tag'}: <b>${escapeHtml(thHeute(tg.day))}</b></span><button type="button" id="thNext">wechseln</button></div>` : ''}
       ${list.length ? `<div class="tg-line">${list.map(b=>{
         const n = b.items.filter(i=>done.has(i.id)).length, full = b.items.length && n === b.items.length;
         const mins = b.items.reduce((a, i)=>a + (+i.min || 0), 0);
@@ -13263,7 +13284,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
           <div class="tg-items">${b.items.map(i=>{ const lk = i.art === 'link' && i.ziel ? [null, '__ziel', 'Öffnen'] : tgLinks.find(x=>x[0].test(i.text)); const on = done.has(i.id); const run = tg.timer && tg.timer.id === i.id;
             return `<div class="tg-item${on ? ' on' : ''}" data-i="${i.id}">
               <button type="button" class="tg-check" role="checkbox" aria-checked="${on}" aria-label="${escapeHtml(i.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}${i.art === 'pool' ? `<small class="tg-kind">🎲 Zufällige Übung${(i.pool || []).length ? ' · ' + i.pool.length : ''}</small>` : i.art === 'worksheets' ? '<small class="tg-kind">🎲 Zufälliges Worksheet</small>' : i.art === 'link' && i.ziel ? `<small class="tg-kind">↗ ${escapeHtml(((tgTargets || []).find(x=>x[0] === i.ziel) || [0, 'Öffnet einen Bereich'])[1].replace(/^Bereich: /, ''))}</small>` : ''}</span>
+              <span class="tg-text">${escapeHtml(i.text)}${i.note ? `<small class="tg-note">${escapeHtml(i.note)}</small>` : ''}${i.art === 'pool' && (i.pool || []).some(x=>thName(x.titel) && thName(x.titel) === thHeute(tg.day)) ? `<small class="tg-kind">🎯 ${escapeHtml(thHeute(tg.day))}</small>` : i.art === 'pool' ? `<small class="tg-kind">🎲 Zufällige Übung${(i.pool || []).length ? ' · ' + i.pool.length : ''}</small>` : i.art === 'worksheets' ? `<small class="tg-kind">${thHeute(tg.day) ? '🎯 Worksheet zum Thema' : '🎲 Zufälliges Worksheet'}</small>` : i.art === 'link' && i.ziel ? `<small class="tg-kind">↗ ${escapeHtml(((tgTargets || []).find(x=>x[0] === i.ziel) || [0, 'Öffnet einen Bereich'])[1].replace(/^Bereich: /, ''))}</small>` : ''}</span>
               ${tgUrlOk(i.url) ? `<a class="tg-go tg-url" href="${escapeHtml(i.url)}" target="_blank" rel="noopener" aria-label="${/spotify/i.test(i.url) ? 'In Spotify öffnen' : 'Link öffnen'}">${/spotify|music\.apple|youtu|soundcloud/i.test(i.url) ? '♫' : '🔗'}</a>` : ''}
               ${lk ? `<button type="button" class="tg-go" data-go="${lk[1]}" aria-label="${lk[2]} öffnen">↗</button>` : ''}
               ${i.min ? `<button type="button" class="tg-tmr${run ? ' run' : ''}" data-t="${i.id}">${run ? tgFmt(tg.timer.left) : '▶ ' + i.min}</button>` : ''}
@@ -13277,6 +13298,7 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         <div class="tg-nb-row"><input type="text" id="tgNName" placeholder="Name, z. B. Morgenroutine" maxlength="60" required enterkeyhint="done"><button type="submit" class="primary">Anlegen</button></div>
       </form>
       <datalist id="tgHabits">${[...new Set((typeof habitsCache !== 'undefined' ? habitsCache : []).map(h=>h.name).concat(tg.blocks.flatMap(b=>b.items.map(i=>i.text))).filter(Boolean))].slice(0, 60).map(n=>`<option value="${escapeHtml(n)}">`).join('')}</datalist>`;
+    const thN = el.querySelector('#thNext'); if(thN) thN.onclick = ()=>{ thWeiter(tg.day); tgRender(); };
     el.querySelector('#tgPrev').onclick = ()=>{ tg.day = shiftDay(tg.day, -1); tgRender(); };
     el.querySelector('#tgNext').onclick = ()=>{ tg.day = shiftDay(tg.day, 1); tgRender(); };
     el.querySelector('#tgNew').onsubmit = async e=>{
@@ -13359,6 +13381,8 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     if(it.art === 'worksheets'){
       try{ const r = await airtableList(TABLE_WORKSHEETS, WORKSHEETS_BASE_ID); list = r.map(x=>({ id:x.id, titel:(x.fields || {})['Titel'] || 'Worksheet', text:(x.fields || {})['Inhalt'] || '', md:true })); }catch(e){}
     } else list = (it.pool || []).map(x=>({ ...x }));
+    // Zuerst kommt die Übung zum Thema des Tages, "Andere" zieht danach zufällig
+    const thema = thHeute(tg.day); let zuerst = thema ? list.find(x=>thName(x.titel) === thema) : null, zuletzt = '';
     const show = ()=>{
       if(!tgItem(itemId)) return closeErnModal();
       if(!list.length){
@@ -13367,10 +13391,13 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
         ernModalCard().querySelector('#tgDAdd').onclick = ()=>{ if(it.art === 'worksheets'){ closeErnModal(); switchTab('worksheets'); } else tgPoolEdit(it, ()=>{ const b = tgBlockOf(itemId); if(b) tgSaveItems(b).catch(()=>kgUndoToast('Konnte nicht gespeichert werden.')); tgRender(); tgDraw(itemId); }); };
         return;
       }
-      const pid = tgBagNext(itemId, list.map(y=>y.id)), x = list.find(y=>y.id === pid) || list[0], on = tgDone().has(itemId);
+      const jetzt = zuerst; zuerst = null;
+      const pid = jetzt ? jetzt.id : tgBagNext(itemId, list.map(y=>y.id).filter(y=>list.length < 2 || y !== zuletzt)), x = list.find(y=>y.id === pid) || list[0], on = tgDone().has(itemId);
+      zuletzt = x.id;
       openErnModal(`<div class="step-label">${escapeHtml(it.text)} · ${it.art === 'worksheets' ? 'Worksheet' : 'Übung'} für jetzt</div>
         <div class="question" style="font-size:20px;margin-top:6px;">${escapeHtml(x.titel || 'Übung')}</div>
-        ${x.text ? `<div class="tg-draw-text">${x.md ? renderSimpleMarkdown(x.text) : escapeHtml(x.text)}</div>` : ''}
+        ${thema && thName(x.titel) !== thema ? `<div class="hint" style="margin-top:6px;">🎯 Thema heute: ${escapeHtml(thema)}</div>` : ''}
+        ${x.text ? `<div class="tg-draw-text${x.md ? ' md' : ''}">${x.md ? renderSimpleMarkdown(x.text) : escapeHtml(x.text)}</div>` : ''}
         <div class="tg-draw-actions">
           ${list.length > 1 ? '<button type="button" class="ghost" id="tgDNext">🎲 Andere</button>' : ''}
           ${it.min ? `<button type="button" class="ghost" id="tgDTimer">▶ ${it.min} Min.</button>` : ''}
