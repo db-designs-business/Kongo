@@ -2031,6 +2031,15 @@
 .ma-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:4px; }
 .ma-chip{ min-height:44px; padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:var(--ink); font:inherit; font-size:14px; cursor:pointer; box-shadow:none; }
 .ma-chip.on{ border-color:rgba(34,227,211,.7); background:rgba(34,227,211,.14); }
+.ma-sub{ margin:14px 0 8px; font-size:13.5px; font-weight:600; color:var(--ink-soft); }
+.mut-row{ display:flex; align-items:stretch; margin-bottom:8px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); overflow:hidden; }
+.mut-row.on{ border-color:rgba(34,227,211,.7); background:rgba(34,227,211,.14); }
+.mut-row button{ border:0; border-radius:0; background:none; box-shadow:none; color:var(--ink); font:inherit; font-size:15px; cursor:pointer; min-height:48px; }
+.mut-pick{ flex:1; min-width:0; padding:10px 14px; text-align:left; overflow-wrap:anywhere; }
+.mut-row .mut-done{ flex:none; width:52px; border-left:1px solid rgba(255,255,255,.1); color:var(--forest); font-size:17px; }
+.mut-neu{ display:flex; gap:8px; }
+.mut-neu input{ flex:1; min-width:0; margin:0; }
+.mut-neu button{ flex:none; width:52px; min-height:48px; padding:0; border-radius:14px; border:1px solid rgba(34,227,211,.35); background:rgba(34,227,211,.1); box-shadow:none; color:var(--forest); font-size:20px; cursor:pointer; }
 .ma-q{ display:block; margin:14px 0 6px; font-size:15px; font-weight:600; color:var(--ink); }
 /* ---------- Mein Tag (Tagesablauf) ---------- */
 :root{ --ease-out:cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer:cubic-bezier(0.32, 0.72, 0, 1); }
@@ -7265,7 +7274,52 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
     renderMorgenreflexionForm(reflexionContent);
   };
 
+  /* Meine Sammlung: eigene Mutproben, die bis zum Abhaken stehen bleiben */
+  const TABLE_MUT = 'tblKgMutproben001';
+  let mutListe = null;
+  async function mutLoad(){
+    const l = await airtableList(TABLE_MUT, ROUTINEN_BASE_ID);
+    mutListe = l.map(x=>({ id:x.id, text:(x.fields || {})['Text'] || '', erledigt:(x.fields || {})['Erledigt am'] || '' }));
+  }
+  function mutDraw(container){
+    const el = container.querySelector('#mutBox'); if(!el) return;
+    const feld = container.querySelector('#morgenMut'), zeilen = ()=>feld.value.split('\n').map(x=>x.trim());
+    const offen = (mutListe || []).filter(x=>!x.erledigt && x.text);
+    el.innerHTML = (mutListe ? offen.map(x=>{ const on = zeilen().includes(x.text);
+      return `<div class="mut-row${on ? ' on' : ''}" data-id="${x.id}"><button type="button" class="mut-pick" aria-pressed="${on}">${escapeHtml(x.text)}</button><button type="button" class="mut-done" aria-label="${escapeHtml(x.text)} erledigt">✓</button></div>`; }).join('') || '<div class="hint" style="padding:4px 0 8px;">Noch nichts gesammelt.</div>' : '<div class="hint" style="padding:4px 0 8px;">Lade ...</div>');
+    el.querySelectorAll('.mut-row').forEach(row=>{
+      const x = mutListe.find(y=>y.id === row.dataset.id);
+      // antippen = für heute übernehmen, nochmal antippen = wieder raus
+      row.querySelector('.mut-pick').onclick = ()=>{
+        const z = feld.value.split('\n'), on = zeilen().includes(x.text);
+        feld.value = on ? z.filter(y=>y.trim() !== x.text).join('\n') : (feld.value.trim() ? feld.value.trimEnd() + '\n' : '') + x.text;
+        container.__mu = feld.value; mutDraw(container);
+      };
+      const setze = async wert=>{
+        const alt = x.erledigt; x.erledigt = wert; mutDraw(container);
+        try{ await airtableFetch(TABLE_MUT + '/' + x.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Erledigt am':wert } }) }, ROUTINEN_BASE_ID); cacheDrop(TABLE_MUT, ROUTINEN_BASE_ID); return true; }
+        catch(e){ x.erledigt = alt; mutDraw(container); kgUndoToast('Konnte nicht gespeichert werden.'); return false; }
+      };
+      row.querySelector('.mut-done').onclick = async ()=>{ if(await setze(todayStr())) kgUndoToast('✓ Geschafft: ' + x.text, ()=>setze('')); };
+    });
+  }
+  function mutBind(container){
+    mutDraw(container);
+    container.querySelector('#morgenMut').addEventListener('input', ()=>mutDraw(container));
+    const f = container.querySelector('#mutNeu'), i = f.querySelector('input');
+    i.value = container.__mn || ''; i.oninput = ()=>{ container.__mn = i.value; };
+    f.onsubmit = async e=>{
+      e.preventDefault(); const text = i.value.trim().replace(/\s+/g, ' '), b = f.querySelector('button'); if(!text || b.disabled) return;
+      b.disabled = true;
+      try{ const id = await airtableCreate(TABLE_MUT, { 'Text':text }, ROUTINEN_BASE_ID); cacheDrop(TABLE_MUT, ROUTINEN_BASE_ID); (mutListe = mutListe || []).push({ id, text, erledigt:'' }); if(i.value.trim().replace(/\s+/g, ' ') === text){ i.value = ''; container.__mn = ''; } mutDraw(container); i.focus(); }
+      catch(err){ kgUndoToast('Konnte nicht gespeichert werden.'); }
+      b.disabled = false;
+    };
+    if(!mutListe && !container.__mutLade){ container.__mutLade = true; mutLoad().catch(()=>{ kgUndoToast('Deine Sammlung konnte nicht geladen werden.'); }).then(()=>{ container.__mutLade = false; mutDraw(container); }); }
+  }
+
   function renderMorgenreflexionForm(container){
+    mutListe = null;   // bei jedem Öffnen frisch laden (z. B. am Handy eingetragen)
     const today = todayStr();
     let energie = 0;
     const openTasks = aufgabenCache.filter(t=>!t.erledigtAm && !t.zukunft).sort(aufgabenSort);
@@ -7304,7 +7358,11 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
         <textarea id="morgenAngstGut" placeholder="Beispiel: Ich rufe den Kunden an, und wir vereinbaren einen Termin. Sagt er Nein, bedanke ich mich und rufe den Nächsten an." style="min-height:130px;"></textarea>
 
         <div class="turn-title" style="margin-top:20px;">Kleine Mutprobe heute</div>
-        <div class="hint" style="margin-bottom:8px;">Optional. Eine kleine Sache, die du heute trotz Angst machst${thHeute(today) ? ', am besten passend zum Thema: <b>' + escapeHtml(thHeute(today)) + '</b>' : ''}. Tippe eine Idee an oder schreib deine eigene.</div>
+        <div class="hint" style="margin-bottom:8px;">Optional. Eine kleine Sache, die du heute trotz Angst machst${thHeute(today) ? ', am besten passend zum Thema: <b>' + escapeHtml(thHeute(today)) + '</b>' : ''}. Tippe etwas aus deiner Sammlung oder eine Idee an, oder schreib direkt ins Feld. ✓ = geschafft.</div>
+        <div class="ma-sub">Meine Sammlung</div>
+        <div id="mutBox"></div>
+        <form id="mutNeu" class="mut-neu"><input type="text" maxlength="120" placeholder="z. B. Lisa nach einem Kaffee fragen" aria-label="Neue Mutprobe für die Sammlung" enterkeyhint="done" autocomplete="off"><button type="submit" aria-label="Zur Sammlung hinzufügen">+</button></form>
+        <div class="ma-sub">Ideen</div>
         <div class="ma-row" role="group" aria-label="Ideen">${MUT_IDEEN.map((x, k)=>`<button type="button" class="ma-chip" data-m="${k}">${escapeHtml(x[0])}</button>`).join('')}</div>
         <label class="ma-q" for="morgenMut">Was machst du heute, mit wem und wann?</label>
         <textarea id="morgenMut" placeholder="z. B. Um 10 Uhr rufe ich ... an" style="min-height:70px;"></textarea>
@@ -7341,9 +7399,10 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
       container.querySelector('#morgenZieleInput').oninput = e=>{ container.__z = e.target.value; };
       container.querySelectorAll('.energy-btn').forEach(b=>b.onclick = ()=>{ energie = Number(b.dataset.e); draw(); });
       const redraw = ()=>{ const ov = container.closest('.modal-overlay') || document.scrollingElement, y = ov.scrollTop; draw(); ov.scrollTop = y; };
+      mutBind(container);
       // Idee antippen: Text ins Feld setzen (eigener Text bleibt stehen und wird ergänzt), erste Lücke markieren
       container.querySelectorAll('.ma-chip[data-m]').forEach(b=>b.onclick = ()=>{ const i = container.querySelector('#morgenMut'), x = MUT_IDEEN[+b.dataset.m][1], own = i.value.trim() && !MUT_IDEEN.some(y=>y[1] === i.value.trim());
-        const pre = own ? i.value.trimEnd() + '\n' : ''; i.value = pre + x; container.__mu = i.value; i.focus(); const p = i.value.indexOf('…', pre.length); if(p >= 0) i.setSelectionRange(p, p + 1); });
+        const pre = own ? i.value.trimEnd() + '\n' : ''; i.value = pre + x; container.__mu = i.value; mutDraw(container); i.focus(); const p = i.value.indexOf('…', pre.length); if(p >= 0) i.setSelectionRange(p, p + 1); });
       container.querySelectorAll('.ma-chip[data-a]').forEach(b=>b.onclick = ()=>{ const x = themen[+b.dataset.a]; angst = angst === x ? '' : x; redraw(); });
       container.querySelectorAll('.mt-row').forEach(r=>{
         const t = openTasks.find(x=>x.id === r.dataset.id); if(!t) return;
