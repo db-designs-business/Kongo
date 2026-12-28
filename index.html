@@ -7298,9 +7298,10 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
         <div class="hint" style="margin-bottom:8px;">Optional. ${themen.length && thHeute(today) ? 'Das Thema von heute ist vorausgewählt, du kannst wechseln.' : 'Nimm eine Angst, die dich heute bremsen könnte.'}</div>
         ${themen.length ? `<div class="ma-row" role="group" aria-label="Welche Angst?">${themen.map((x, k)=>`<button type="button" class="ma-chip${angst === x ? ' on' : ''}" data-a="${k}" aria-pressed="${angst === x}">${escapeHtml(x)}</button>`).join('')}</div>` : ''}
         <label class="ma-q" for="morgenAngstSchlimm">1. Was ist das Schlimmste, das passieren könnte?</label>
-        <textarea id="morgenAngstSchlimm" placeholder="Ungefiltert, 2–3 Sätze ..." style="min-height:80px;"></textarea>
+        <textarea id="morgenAngstSchlimm" placeholder="Beispiel: Ich rufe den Kunden an, und er sagt sofort Nein. Danach denke ich, dass ich es einfach nicht kann." style="min-height:110px;"></textarea>
         <label class="ma-q" for="morgenAngstGut">2. Und jetzt mit gutem Ausgang: Was passiert, und wie gehst du damit um?</label>
-        <textarea id="morgenAngstGut" placeholder="Schreib dieselbe Szene neu ..." style="min-height:80px;"></textarea>
+        <div class="hint" style="margin:-2px 0 8px;">Dieselbe Szene neu: erst, was gut laufen kann, dann, was du machst, falls nicht.</div>
+        <textarea id="morgenAngstGut" placeholder="Beispiel: Ich rufe den Kunden an, und wir vereinbaren einen Termin. Sagt er Nein, bedanke ich mich und rufe den Nächsten an." style="min-height:130px;"></textarea>
 
         <div class="turn-title" style="margin-top:20px;">Kleine Mutprobe heute</div>
         <div class="hint" style="margin-bottom:8px;">Optional. Eine kleine Sache, die du heute trotz Angst machst${thHeute(today) ? ', am besten passend zum Thema: <b>' + escapeHtml(thHeute(today)) + '</b>' : ''}. Tippe eine Idee an oder schreib deine eigene.</div>
