@@ -7379,7 +7379,7 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
         <textarea id="morgenZieleInput" placeholder="Deine Antwort ..." style="min-height:90px;"></textarea>
 
         <div class="turn-title" style="margin-top:20px;">Angst umschreiben</div>
-        <div class="hint" style="margin-bottom:8px;">Optional. ${themen.length && thHeute(today) ? 'Das Thema von heute ist vorausgewählt, du kannst wechseln.' : 'Nimm eine Angst, die dich heute bremsen könnte.'}</div>
+        <div class="hint" style="margin-bottom:8px;">Optional. ${themen.length && thHeute(today) ? 'Das Thema von heute ist vorausgewählt. Wählst du ein anderes, passen sich dein Fokus und deine Übungen für heute an.' : 'Nimm eine Angst, die dich heute bremsen könnte.'}</div>
         ${themen.length ? `<div class="ma-row" role="group" aria-label="Welche Angst?">${themen.map((x, k)=>`<button type="button" class="ma-chip${angst === x ? ' on' : ''}" data-a="${k}" aria-pressed="${angst === x}">${escapeHtml(x)}</button>`).join('')}</div>` : ''}
         <label class="ma-q" for="morgenAngstSchlimm">1. Was ist das Schlimmste, das passieren könnte?</label>
         <textarea id="morgenAngstSchlimm" placeholder="Beispiel: Ich rufe den Kunden an, und er sagt sofort Nein. Danach denke ich, dass ich es einfach nicht kann." style="min-height:110px;"></textarea>
@@ -7433,7 +7433,7 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
       // Idee antippen: Text ins Feld setzen (eigener Text bleibt stehen und wird ergänzt), erste Lücke markieren
       container.querySelectorAll('.ma-chip[data-m]').forEach(b=>b.onclick = ()=>{ const i = container.querySelector('#morgenMut'), x = MUT_IDEEN[+b.dataset.m][1], own = i.value.trim() && !MUT_IDEEN.some(y=>y[1] === i.value.trim());
         const pre = own ? i.value.trimEnd() + '\n' : ''; i.value = pre + x; container.__mu = i.value; mutDraw(container); i.focus(); const p = i.value.indexOf('…', pre.length); if(p >= 0) i.setSelectionRange(p, p + 1); });
-      container.querySelectorAll('.ma-chip[data-a]').forEach(b=>b.onclick = ()=>{ const x = themen[+b.dataset.a]; angst = angst === x ? '' : x; redraw(); });
+      container.querySelectorAll('.ma-chip[data-a]').forEach(b=>b.onclick = ()=>{ const x = themen[+b.dataset.a]; angst = angst === x ? '' : x; if(angst) thSetze(today, x); redraw(); });
       container.querySelectorAll('.mt-row').forEach(r=>{
         const t = openTasks.find(x=>x.id === r.dataset.id); if(!t) return;
         r.querySelectorAll('.mt-p').forEach(b=>b.onclick = ()=>{ setV(t, 'prio', b.dataset.p); redraw(); });
@@ -9269,6 +9269,7 @@ Antworte NUR mit JSON: {"zusammenfassung": "...", "umsetzen": "..."}`);
     const pool = fokusPool(); if(!pool.length) return null;
     const rated = pool.find(f=>day in f.log); if(rated) return rated;             // schon bewertet: dabei bleiben
     const chosen = pool.find(f=>f.heute === day); if(chosen) return chosen;      // per 🎲 gewählt
+    const th = thHeute(day), zumThema = th && pool.find(f=>f.bereich.trim().toLowerCase() === th.toLowerCase()); if(zumThema) return zumThema;   // passt zum Thema des Tages
     if(pool.length === 1) return pool[0];
     let i = fokusHash('kg-fokus-' + day) % pool.length;
     const y = shiftDay(day, -1), yf = pool.find(f=>y in f.log || f.heute === y) || null;
@@ -9349,7 +9350,7 @@ Antworte NUR mit JSON: {"zusammenfassung": "...", "umsetzen": "..."}`);
       return `<div class="fk-item${f === today ? ' today' : ''}"><div class="fk-item-main"><b>${f === today ? '🎯 ' : ''}${escapeHtml(f.bereich || 'Fokus')}</b><span>${escapeHtml(f.text)}</span><small>${dran ? dran + '× dran · ' + st.ja + '× umgesetzt' + (st.teil ? ', ' + st.teil + '× teilweise' : '') : 'noch nicht dran gewesen'}</small></div>
         <div class="fk-item-act"><button type="button" class="mbox-edit" data-fe="${f.id}" aria-label="Bearbeiten">✎</button><button type="button" class="mbox-edit" data-fa="${f.id}" aria-label="Archivieren">✕</button></div></div>`; };
     openErnModal(`<div class="modal-title">Fokusaufgaben</div>
-      <div class="modal-sub">Jeden Tag wird zufällig eine aus deinem Pool gezogen, nie zweimal hintereinander dieselbe. Mit 🎲 ziehst du heute eine andere.</div>
+      <div class="modal-sub">${thHeute(todayStr()) ? 'Heißt der Bereich wie dein Thema des Tages, ist diese Fokusaufgabe automatisch dran. Sonst wird zufällig eine gezogen.' : 'Jeden Tag wird zufällig eine aus deinem Pool gezogen, nie zweimal hintereinander dieselbe.'} Mit 🎲 ziehst du heute eine andere.</div>
       <div class="fk-list">${pool.length ? pool.map(row).join('') : '<div class="hint">Noch keine Fokusaufgabe im Pool.</div>'}</div>
       <button type="button" class="primary" id="fkAdd" style="width:100%;margin-top:12px;">+ Fokusaufgabe hinzufügen</button>
       ${old.length ? `<div class="fokus-hist"><div class="turn-title">Archiv</div>${old.slice(0, 12).map(f=>{ const st = fokusStats(f, f.start, f.ende); return `<div><b>${escapeHtml(f.bereich || 'Fokus')}</b> · ${escapeHtml(f.text.slice(0, 90))}${f.text.length > 90 ? '…' : ''}<small>${f.start ? fmtDay(f.start) : ''}${f.ende ? ' bis ' + fmtDay(f.ende) : ''} · ${st.ja}× umgesetzt, ${st.teil}× teilweise, ${st.nein}× nicht · <button type="button" class="aufg-link" data-fr="${f.id}" style="padding:0;font-size:12px;">zurück in den Pool</button></small></div>`; }).join('')}</div>` : ''}`);
@@ -13285,7 +13286,30 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
   const tgMin = t=>{ const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const tgLinks = [[/sprech/i, 'sprechen', 'Sprechtraining'], [/\bles(en|e)\b|buch/i, 'lesen', 'Lesen'], [/training|workout|gym|cardio|dehn/i, 'koerper', 'Body'], [/journal|reflexion/i, 'reflexion', 'Reflexion'], [/affirmation/i, 'affirmationen', 'Affirmationen'], [/pomodoro|fokus-?block|deep ?work/i, '__pomo', 'Pomodoro']];
   /* Thema des Tages: Übungen und Worksheets mit Titel "Angst 1: Name" gehören zu einem Thema.
-     Jeden Tag ist ein anderes dran (nach Datum, auf allen Geräten gleich); "wechseln" gilt nur für den Tag auf diesem Gerät. */
+     Jeden Tag ist ein anderes dran (nach Datum); eine eigene Wahl (Morgenreflexion oder "wechseln") gilt für diesen Tag auf allen Geräten. */
+  const TABLE_THEMA = 'tblKgThemaTag0001';
+  let thWahl = null;   // { id, day, name }
+  async function thLoad(){
+    const l = await airtableListFresh(TABLE_THEMA, ROUTINEN_BASE_ID), x = l[l.length - 1];
+    if(!thSpeichert) thWahl = x ? { id:x.id, day:(x.fields || {})['Tag'] || '', name:(x.fields || {})['Thema'] || '' } : { id:'', day:'', name:'' };
+  }
+  let thSpeichert = 0, thKette = Promise.resolve();
+  function thAlle(){ renderFokus(); if(document.getElementById('panelRoutinen').style.display !== 'none' && tg.blocks) tgRender(); }
+  function thSetze(day, name){
+    if(thHeute(day) === name && !fokusPool().some(f=>f.heute === day)) return;
+    thWahl = { id:(thWahl || {}).id || '', day, name };
+    // ein per 🎲 gezogener Fokus von heute weicht dem neuen Thema
+    const alt = day === todayStr() ? fokusPool().filter(f=>f.heute === day) : []; alt.forEach(f=>f.heute = '');
+    thAlle(); thSpeichert++;
+    thKette = thKette.then(async ()=>{
+      const fields = { 'Tag':day, 'Thema':name };
+      if(!thWahl.id){ const l = await airtableListFresh(TABLE_THEMA, ROUTINEN_BASE_ID); if(l.length) thWahl.id = l[l.length - 1].id; }
+      if(thWahl.id) await airtableFetch(TABLE_THEMA + '/' + thWahl.id, { method:'PATCH', body: JSON.stringify({ fields }) }, ROUTINEN_BASE_ID);
+      else { const id = await airtableCreate(TABLE_THEMA, fields, ROUTINEN_BASE_ID); thWahl.id = id; }
+      for(const f of alt) await airtableFetch(TABLE_FOKUS + '/' + f.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Heute':'' } }) }, ROUTINEN_BASE_ID);
+      if(alt.length) cacheDrop(TABLE_FOKUS, ROUTINEN_BASE_ID);
+    }).catch(()=>kgUndoToast('Das Thema konnte nicht gespeichert werden.')).then(()=>{ thSpeichert--; });
+  }
   const TH_RE = /^Angst\s*(\d+)\s*:\s*(.+)$/i;
   const thName = s=>{ const m = TH_RE.exec((s || '').trim()); return m ? m[2].trim() : ''; };
   function thListe(){
@@ -13295,10 +13319,10 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
   }
   function thHeute(day){
     const L = thListe(); if(!L.length) return '';
-    try{ const o = JSON.parse(localStorage.getItem('kg_thema') || '{}'); if(o.day === day && L.includes(o.name)) return o.name; }catch(e){}
+    if(thWahl && thWahl.day === day && L.includes(thWahl.name)) return thWahl.name;
     return L[Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5) % L.length];
   }
-  function thWeiter(day){ const L = thListe(), n = L[(L.indexOf(thHeute(day)) + 1) % L.length]; try{ localStorage.setItem('kg_thema', JSON.stringify({ day, name:n })); }catch(e){} }
+  function thWeiter(day){ const L = thListe(), n = L[(L.indexOf(thHeute(day)) + 1) % L.length]; thSetze(day, n); }
   async function tgLoad(force){
     if(tg.blocks && !force) return;
     const [b, l] = await Promise.all([airtableList(TABLE_TAG, ROUTINEN_BASE_ID).catch(()=>[]), airtableList(TABLE_TAG_LOG, ROUTINEN_BASE_ID).catch(()=>[])]);
@@ -13609,7 +13633,8 @@ Ganz am Ende eine eigene Zeile: NOTEN: Tempo,Deutlichkeit,Betonung,Flüssigkeit,
     sub.textContent = cur ? (tgMin(cur.von) > new Date().getHours() * 60 + new Date().getMinutes() ? 'Als Nächstes ' + cur.von + ': ' : 'Jetzt: ') + cur.name + ' · ' + cur.items.filter(i=>done.has(i.id)).length + '/' + cur.items.length : list.length ? 'Für heute alles erledigt' : 'Deinen Tag planen';
     tg.day = keep;
   }
-  authReady.then(()=>tgLoad().then(renderHomeTag).catch(()=>{}));
+  authReady.then(()=>Promise.all([tgLoad(), thLoad().catch(()=>{})]).then(()=>{ renderHomeTag(); thAlle(); }).catch(()=>{}));
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && thWahl) thLoad().then(thAlle).catch(()=>{}); });
 
   // Tabs beim Öffnen laden + Startseite
   const _switchTabOrig = switchTab;
