@@ -2037,6 +2037,15 @@
 .mut-row button{ border:0; border-radius:0; background:none; box-shadow:none; color:var(--ink); font:inherit; font-size:15px; cursor:pointer; min-height:48px; }
 .mut-pick{ flex:1; min-width:0; padding:10px 14px; text-align:left; overflow-wrap:anywhere; }
 .mut-row .mut-done{ flex:none; width:52px; border-left:1px solid rgba(255,255,255,.1); color:var(--forest); font-size:17px; }
+#homeMut:not(:empty){ margin:14px 0 4px; padding:14px; border-radius:16px; border:1px solid rgba(34,227,211,.22); background:rgba(34,227,211,.05); }
+.hm-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14px; font-weight:700; color:var(--ink); }
+.hm-head b{ font-size:12.5px; color:var(--forest); font-weight:600; }
+.hm-row{ display:flex; align-items:center; gap:12px; min-height:48px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.07); font-size:15.5px; color:var(--ink); cursor:pointer; }
+.hm-row span{ min-width:0; overflow-wrap:anywhere; }
+.hm-check{ flex:none; width:28px; height:28px; min-height:0; padding:0; border-radius:50%; border:2px solid rgba(34,227,211,.5); background:none; box-shadow:none; cursor:pointer; }
+.hm-neu{ display:flex; gap:8px; margin-top:12px; }
+.hm-neu input{ flex:1; min-width:0; margin:0; }
+.hm-neu button{ flex:none; width:48px; min-height:46px; padding:0; border-radius:14px; border:1px solid rgba(34,227,211,.35); background:rgba(34,227,211,.1); box-shadow:none; color:var(--forest); font-size:20px; cursor:pointer; }
 .mut-neu{ display:flex; gap:8px; }
 .mut-neu input{ flex:1; min-width:0; margin:0; }
 .mut-neu button{ flex:none; width:52px; min-height:48px; padding:0; border-radius:14px; border:1px solid rgba(34,227,211,.35); background:rgba(34,227,211,.1); box-shadow:none; color:var(--forest); font-size:20px; cursor:pointer; }
@@ -2253,6 +2262,7 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
       <div class="prio-progress" id="prioProgress"></div>
       <div class="prio-quest" id="prioQuest"></div>
       <div id="prioList"><div class="loading">Lade ...</div></div>
+      <div id="homeMut"></div>
       <div class="refl-quick">
         <button type="button" class="refl-quick-btn" id="homeMorningBtn">🌅 Morgenreflexion</button>
         <button type="button" class="refl-quick-btn" id="homeEveningBtn">🌙 Abendreflexion</button>
@@ -7276,11 +7286,38 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
 
   /* Meine Sammlung: eigene Mutproben, die bis zum Abhaken stehen bleiben */
   const TABLE_MUT = 'tblKgMutproben001';
-  let mutListe = null;
+  let mutListe = null, mutVer = 0;
   async function mutLoad(){
-    const l = await airtableList(TABLE_MUT, ROUTINEN_BASE_ID);
+    const v = mutVer, l = await airtableListFresh(TABLE_MUT, ROUTINEN_BASE_ID);
+    if(v !== mutVer && mutListe) return;   // inzwischen selbst etwas geändert: nicht überschreiben
     mutListe = l.map(x=>({ id:x.id, text:(x.fields || {})['Text'] || '', erledigt:(x.fields || {})['Erledigt am'] || '' }));
   }
+  // Abhaken und Eintragen gelten überall: Morgenreflexion und Startseite zeichnen sich gemeinsam neu
+  function mutAlle(){ mutDraw(reflexionContent); renderHomeMut(); }
+  async function mutSetze(x, wert){
+    const alt = x.erledigt; x.erledigt = wert; mutVer++; mutAlle();
+    try{ await airtableFetch(TABLE_MUT + '/' + x.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Erledigt am':wert } }) }, ROUTINEN_BASE_ID); cacheDrop(TABLE_MUT, ROUTINEN_BASE_ID); return true; }
+    catch(e){ x.erledigt = alt; mutAlle(); kgUndoToast('Konnte nicht gespeichert werden.'); return false; }
+  }
+  async function mutHaken(x){ if(await mutSetze(x, todayStr())) kgUndoToast('✓ Geschafft: ' + x.text, ()=>mutSetze(x, '')); }
+  async function mutNeu(text){
+    try{ const id = await airtableCreate(TABLE_MUT, { 'Text':text }, ROUTINEN_BASE_ID); cacheDrop(TABLE_MUT, ROUTINEN_BASE_ID); mutVer++; (mutListe = mutListe || []).push({ id, text, erledigt:'' }); mutAlle(); return true; }
+    catch(e){ kgUndoToast('Konnte nicht gespeichert werden.'); return false; }
+  }
+  const mutSauber = s=>s.trim().replace(/\s+/g, ' ');
+  function renderHomeMut(){
+    const el = document.getElementById('homeMut'); if(!el || !mutListe) return;
+    const inp = el.querySelector('input'), alt = inp ? inp.value : '', fokus = inp && document.activeElement === inp;
+    const offen = mutListe.filter(x=>!x.erledigt && x.text), heute = mutListe.filter(x=>x.erledigt === todayStr()).length;
+    el.innerHTML = `<div class="hm-head"><span>💪 Kleine Mutproben</span>${heute ? `<b>${heute} heute geschafft</b>` : ''}</div>
+      ${offen.map(x=>`<div class="hm-row" data-id="${x.id}"><button type="button" class="hm-check" role="checkbox" aria-checked="false" aria-label="${escapeHtml(x.text)} erledigt"></button><span>${escapeHtml(x.text)}</span></div>`).join('')}
+      <form class="hm-neu"><input type="text" maxlength="120" placeholder="z. B. Lisa nach einem Kaffee fragen" aria-label="Neue Mutprobe" enterkeyhint="done" autocomplete="off"><button type="submit" aria-label="Mutprobe hinzufügen">+</button></form>`;
+    el.querySelectorAll('.hm-row').forEach(row=>row.onclick = ()=>{ const x = mutListe.find(y=>y.id === row.dataset.id); if(x) mutHaken(x); });
+    const i = el.querySelector('input'); i.value = alt; if(fokus) i.focus();
+    el.querySelector('form').onsubmit = async e=>{ e.preventDefault(); const text = mutSauber(i.value), b = el.querySelector('form button'); if(!text || b.disabled) return; b.disabled = true; i.value = ''; if(!await mutNeu(text)){ const j = el.querySelector('input'); j.value = j.value || text; } b.disabled = false; };
+  }
+  authReady.then(()=>mutLoad().then(renderHomeMut).catch(()=>{}));
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && mutListe) mutLoad().then(mutAlle).catch(()=>{}); });
   function mutDraw(container){
     const el = container.querySelector('#mutBox'); if(!el) return;
     const feld = container.querySelector('#morgenMut'), zeilen = ()=>feld.value.split('\n').map(x=>x.trim());
@@ -7295,12 +7332,7 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
         feld.value = on ? z.filter(y=>y.trim() !== x.text).join('\n') : (feld.value.trim() ? feld.value.trimEnd() + '\n' : '') + x.text;
         container.__mu = feld.value; mutDraw(container);
       };
-      const setze = async wert=>{
-        const alt = x.erledigt; x.erledigt = wert; mutDraw(container);
-        try{ await airtableFetch(TABLE_MUT + '/' + x.id, { method:'PATCH', body: JSON.stringify({ fields:{ 'Erledigt am':wert } }) }, ROUTINEN_BASE_ID); cacheDrop(TABLE_MUT, ROUTINEN_BASE_ID); return true; }
-        catch(e){ x.erledigt = alt; mutDraw(container); kgUndoToast('Konnte nicht gespeichert werden.'); return false; }
-      };
-      row.querySelector('.mut-done').onclick = async ()=>{ if(await setze(todayStr())) kgUndoToast('✓ Geschafft: ' + x.text, ()=>setze('')); };
+      row.querySelector('.mut-done').onclick = ()=>mutHaken(x);
     });
   }
   function mutBind(container){
@@ -7309,17 +7341,15 @@ a.tg-url{ display:grid; place-items:center; text-decoration:none; color:var(--fo
     const f = container.querySelector('#mutNeu'), i = f.querySelector('input');
     i.value = container.__mn || ''; i.oninput = ()=>{ container.__mn = i.value; };
     f.onsubmit = async e=>{
-      e.preventDefault(); const text = i.value.trim().replace(/\s+/g, ' '), b = f.querySelector('button'); if(!text || b.disabled) return;
+      e.preventDefault(); const text = mutSauber(i.value), b = f.querySelector('button'); if(!text || b.disabled) return;
       b.disabled = true;
-      try{ const id = await airtableCreate(TABLE_MUT, { 'Text':text }, ROUTINEN_BASE_ID); cacheDrop(TABLE_MUT, ROUTINEN_BASE_ID); (mutListe = mutListe || []).push({ id, text, erledigt:'' }); if(i.value.trim().replace(/\s+/g, ' ') === text){ i.value = ''; container.__mn = ''; } mutDraw(container); i.focus(); }
-      catch(err){ kgUndoToast('Konnte nicht gespeichert werden.'); }
+      if(await mutNeu(text)){ if(mutSauber(i.value) === text){ i.value = ''; container.__mn = ''; } i.focus(); }
       b.disabled = false;
     };
-    if(!mutListe && !container.__mutLade){ container.__mutLade = true; mutLoad().catch(()=>{ kgUndoToast('Deine Sammlung konnte nicht geladen werden.'); }).then(()=>{ container.__mutLade = false; mutDraw(container); }); }
   }
 
   function renderMorgenreflexionForm(container){
-    mutListe = null;   // bei jedem Öffnen frisch laden (z. B. am Handy eingetragen)
+    mutLoad().then(mutAlle).catch(()=>{ kgUndoToast('Deine Sammlung konnte nicht geladen werden.'); });   // bei jedem Öffnen frisch (z. B. am Handy eingetragen)
     const today = todayStr();
     let energie = 0;
     const openTasks = aufgabenCache.filter(t=>!t.erledigtAm && !t.zukunft).sort(aufgabenSort);
